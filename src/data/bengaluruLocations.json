@@ -1,0 +1,1442 @@
+[
+  {
+    "id": "blr-1",
+    "name": "Garuda Mall Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9703806,
+      "lng": 77.6094191
+    },
+    "distance": 1.3,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": true,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 217,
+      "available": 98
+    },
+    "rating": 4.1,
+    "image": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2667&auto=format&fit=crop",
+    "type": "garage",
+    "pincode": "560042",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": true
+  },
+  {
+    "id": "blr-2",
+    "name": "Bannerghatta Road Parking",
+    "address": "Bannerghatta Road, Bengaluru, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.894851,
+      "lng": 77.5984624
+    },
+    "distance": 3.1,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 142,
+      "available": 50
+    },
+    "rating": 4.5,
+    "image": "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560036",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-3",
+    "name": "Nandini Restaurant Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.989144,
+      "lng": 77.7337716
+    },
+    "distance": 2.1,
+    "pricing": {
+      "hourly": 50,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 304,
+      "available": 210
+    },
+    "rating": 4.2,
+    "image": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2670&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560078",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-4",
+    "name": "Gate 4: Corporation Circle",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9752226,
+      "lng": 77.5955056
+    },
+    "distance": 1.6,
+    "pricing": {
+      "hourly": 60,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 297,
+      "available": 96
+    },
+    "rating": 4.5,
+    "image": "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?q=80&w=2608&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560029",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-5",
+    "name": "ISKCON Temple Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0092724,
+      "lng": 77.5516244
+    },
+    "distance": 1.4,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 145,
+      "available": 34
+    },
+    "rating": 4.5,
+    "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2653&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560034",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-6",
+    "name": "Nokia Solutions and Networks",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0468945,
+      "lng": 77.618867
+    },
+    "distance": 3.7,
+    "pricing": {
+      "hourly": 50,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": true,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 268,
+      "available": 55
+    },
+    "rating": 4.2,
+    "image": "https://images.unsplash.com/photo-1604063155787-8fbaf5cde9b7?q=80&w=2574&auto=format&fit=crop",
+    "type": "garage",
+    "pincode": "560057",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": true
+  },
+  {
+    "id": "blr-7",
+    "name": "Sagar Hospital Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9276723,
+      "lng": 77.5998977
+    },
+    "distance": 1.5,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 305,
+      "available": 82
+    },
+    "rating": 4.3,
+    "image": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2667&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560038",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-8",
+    "name": "NIAS",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0295577,
+      "lng": 77.5634442
+    },
+    "distance": 5.1,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 170,
+      "available": 62
+    },
+    "rating": 4.6,
+    "image": "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560025",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-9",
+    "name": "HDFC Bank Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9592574,
+      "lng": 77.7163915
+    },
+    "distance": 3.6,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 277,
+      "available": 116
+    },
+    "rating": 4.4,
+    "image": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2670&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560040",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-10",
+    "name": "Vagdevi School Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9454128,
+      "lng": 77.7104038
+    },
+    "distance": 2.4,
+    "pricing": {
+      "hourly": 50,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 192,
+      "available": 115
+    },
+    "rating": 4.3,
+    "image": "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?q=80&w=2608&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560045",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-11",
+    "name": "Parking for High Voltage Engineering",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0144226,
+      "lng": 77.571374
+    },
+    "distance": 3.6,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 194,
+      "available": 127
+    },
+    "rating": 4.2,
+    "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2653&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560011",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-12",
+    "name": "Parking- Mathematics Department",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0187524,
+      "lng": 77.5690713
+    },
+    "distance": 2.2,
+    "pricing": {
+      "hourly": 60,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 380,
+      "available": 175
+    },
+    "rating": 4.8,
+    "image": "https://images.unsplash.com/photo-1604063155787-8fbaf5cde9b7?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560085",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-13",
+    "name": "Sagar Hospital Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9085182,
+      "lng": 77.5650897
+    },
+    "distance": 4.5,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": true,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 302,
+      "available": 163
+    },
+    "rating": 4.8,
+    "image": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2667&auto=format&fit=crop",
+    "type": "garage",
+    "pincode": "560069",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": true
+  },
+  {
+    "id": "blr-14",
+    "name": "Golden Palms Visitors Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0645998,
+      "lng": 77.63847
+    },
+    "distance": 4.6,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 252,
+      "available": 82
+    },
+    "rating": 4.4,
+    "image": "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560033",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-15",
+    "name": "Two-Wheeler Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9655848,
+      "lng": 77.584288
+    },
+    "distance": 3.9,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 108,
+      "available": 69
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2670&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560044",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-16",
+    "name": "Visitors'Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.959229,
+      "lng": 77.7468726
+    },
+    "distance": 4.8,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 270,
+      "available": 69
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?q=80&w=2608&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560059",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-17",
+    "name": "Maharaja Complex Multi Storey Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9733973,
+      "lng": 77.5781068
+    },
+    "distance": 4.8,
+    "pricing": {
+      "hourly": 60,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": true,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 191,
+      "available": 97
+    },
+    "rating": 4.8,
+    "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2653&auto=format&fit=crop",
+    "type": "garage",
+    "pincode": "560068",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": true
+  },
+  {
+    "id": "blr-18",
+    "name": "Bosch (DH) Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9366224,
+      "lng": 77.6134497
+    },
+    "distance": 0.7,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 261,
+      "available": 130
+    },
+    "rating": 4.8,
+    "image": "https://images.unsplash.com/photo-1604063155787-8fbaf5cde9b7?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560038",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-19",
+    "name": "Yeswantapur Station Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0235615,
+      "lng": 77.5507008
+    },
+    "distance": 1.2,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 329,
+      "available": 130
+    },
+    "rating": 4.3,
+    "image": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2667&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560020",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-20",
+    "name": "Visitor's Car Park",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9649166,
+      "lng": 77.748862
+    },
+    "distance": 4.8,
+    "pricing": {
+      "hourly": 60,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 147,
+      "available": 67
+    },
+    "rating": 4,
+    "image": "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560083",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-21",
+    "name": "Visitor's Car Park",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.96465,
+      "lng": 77.7488204
+    },
+    "distance": 2.6,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 197,
+      "available": 102
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2670&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560049",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-22",
+    "name": "Infosys Parking Lot",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.8487517,
+      "lng": 77.6621693
+    },
+    "distance": 4.2,
+    "pricing": {
+      "hourly": 50,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 231,
+      "available": 109
+    },
+    "rating": 4.4,
+    "image": "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?q=80&w=2608&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560087",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-23",
+    "name": "Phoenix Market Underground Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.996845,
+      "lng": 77.6961012
+    },
+    "distance": 3.4,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": true,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 123,
+      "available": 61
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2653&auto=format&fit=crop",
+    "type": "garage",
+    "pincode": "560036",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": true
+  },
+  {
+    "id": "blr-24",
+    "name": "Nexus Mall Parking",
+    "address": "Hosur Road, Bengaluru, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9348541,
+      "lng": 77.6110076
+    },
+    "distance": 3.4,
+    "pricing": {
+      "hourly": 60,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": true,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 153,
+      "available": 73
+    },
+    "rating": 4.3,
+    "image": "https://images.unsplash.com/photo-1604063155787-8fbaf5cde9b7?q=80&w=2574&auto=format&fit=crop",
+    "type": "garage",
+    "pincode": "560063",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": true
+  },
+  {
+    "id": "blr-25",
+    "name": "Alliance University Car Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.7310691,
+      "lng": 77.7069213
+    },
+    "distance": 2.8,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 151,
+      "available": 89
+    },
+    "rating": 4.9,
+    "image": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2667&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560034",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-26",
+    "name": "Bunt's Sangha Car Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9613203,
+      "lng": 77.5329636
+    },
+    "distance": 3.2,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 160,
+      "available": 73
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560047",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-27",
+    "name": "Cisco Visitor's Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9356128,
+      "lng": 77.6951527
+    },
+    "distance": 0.7,
+    "pricing": {
+      "hourly": 50,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 316,
+      "available": 92
+    },
+    "rating": 4.8,
+    "image": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2670&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560052",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-28",
+    "name": "Car Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.8417271,
+      "lng": 77.6680321
+    },
+    "distance": 1.8,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 30,
+      "available": 15
+    },
+    "rating": 4.1,
+    "image": "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?q=80&w=2608&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560032",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-29",
+    "name": "Ennar Diagnostics &amp; Healthcare",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.8849403,
+      "lng": 77.5826306
+    },
+    "distance": 4,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 360,
+      "available": 147
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2653&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560021",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-30",
+    "name": "Mindtree Global Village, Parking Area",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9168148,
+      "lng": 77.5040278
+    },
+    "distance": 5.1,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 204,
+      "available": 131
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1604063155787-8fbaf5cde9b7?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560046",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-31",
+    "name": "Car Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9717014,
+      "lng": 77.6181421
+    },
+    "distance": 2.7,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 223,
+      "available": 108
+    },
+    "rating": 4.2,
+    "image": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2667&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560055",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-32",
+    "name": "Pay and Park",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.97357,
+      "lng": 77.6097223
+    },
+    "distance": 4.5,
+    "pricing": {
+      "hourly": 60,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": true,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 160,
+      "available": 61
+    },
+    "rating": 4.1,
+    "image": "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?q=80&w=2574&auto=format&fit=crop",
+    "type": "garage",
+    "pincode": "560052",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": true
+  },
+  {
+    "id": "blr-33",
+    "name": "Visitors Car Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 12.9732807,
+      "lng": 77.6140413
+    },
+    "distance": 2.6,
+    "pricing": {
+      "hourly": 50,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 373,
+      "available": 148
+    },
+    "rating": 4.8,
+    "image": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2670&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560043",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-34",
+    "name": "Visitors' parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0714185,
+      "lng": 77.5114835
+    },
+    "distance": 2.8,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 304,
+      "available": 157
+    },
+    "rating": 4.2,
+    "image": "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?q=80&w=2608&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560047",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-35",
+    "name": "Metro Station Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0330931,
+      "lng": 77.5336425
+    },
+    "distance": 4.6,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 50,
+      "available": 28
+    },
+    "rating": 4.2,
+    "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2653&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560029",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-36",
+    "name": "Visitor's Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0517881,
+      "lng": 77.5372848
+    },
+    "distance": 2.7,
+    "pricing": {
+      "hourly": 50,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 279,
+      "available": 73
+    },
+    "rating": 4.1,
+    "image": "https://images.unsplash.com/photo-1604063155787-8fbaf5cde9b7?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560056",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-37",
+    "name": "BBMP Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0059362,
+      "lng": 77.5538511
+    },
+    "distance": 0.5,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": false,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 295,
+      "available": 206
+    },
+    "rating": 4.4,
+    "image": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2667&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560043",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-38",
+    "name": "Jalahalli Private Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.0401901,
+      "lng": 77.5188551
+    },
+    "distance": 1.4,
+    "pricing": {
+      "hourly": 40,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": true,
+      "overnight": true
+    },
+    "availability": {
+      "total": 128,
+      "available": 32
+    },
+    "rating": 4.9,
+    "image": "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?q=80&w=2574&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560060",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-39",
+    "name": "Visitor Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.068731,
+      "lng": 77.6070893
+    },
+    "distance": 3.7,
+    "pricing": {
+      "hourly": 30,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": false,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 139,
+      "available": 38
+    },
+    "rating": 4.7,
+    "image": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2670&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560016",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  },
+  {
+    "id": "blr-40",
+    "name": "Private Parking",
+    "address": "Bengaluru Central Sector, Karnataka",
+    "city": "Bengaluru",
+    "coordinates": {
+      "lat": 13.020903,
+      "lng": 77.7605093
+    },
+    "distance": 5.5,
+    "pricing": {
+      "hourly": 60,
+      "daily": 250,
+      "monthly": 4500
+    },
+    "amenities": {
+      "evCharging": true,
+      "covered": false,
+      "security": true,
+      "wheelchairAccess": true,
+      "valet": false,
+      "overnight": true
+    },
+    "availability": {
+      "total": 287,
+      "available": 95
+    },
+    "rating": 4.5,
+    "image": "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?q=80&w=2608&auto=format&fit=crop",
+    "type": "lot",
+    "pincode": "560014",
+    "landmark": "Bengaluru City Landmark Zone",
+    "isClosed": false,
+    "isFullyBooked": false,
+    "indoorMapAvailable": false
+  }
+]
