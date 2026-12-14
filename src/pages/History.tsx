@@ -21,45 +21,45 @@ export default function HistoryPage() {
 
   return (
     <MobileLayout>
-      {/* Header */}
-      <div className="gradient-hero text-primary-foreground px-4 sm:px-6 pt-6 pb-8">
-        <div className="max-w-2xl mx-auto">
-          <h1 className="text-2xl font-extrabold tracking-tight">Parking History</h1>
-          <p className="text-primary-foreground/80 text-sm mt-1">
-            View past sessions and upcoming reservations
-          </p>
-        </div>
-      </div>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-14 space-y-6">
+        {/* Architectural Header + KPI Row */}
+        <div className="card-border-beam rounded-3xl gradient-midnight-blue text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-blue-950/60 shadow-xl">
+          <div>
+            <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-blue-200">
+              SYS.LEDGER // ACTIVITY
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Parking History</h1>
+            <p className="text-blue-100/80 text-xs sm:text-sm mt-1">
+              View past parking receipts and manage upcoming reservations
+            </p>
+          </div>
 
-      {/* Stats */}
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 -mt-4 mb-6">
-        <Card className="p-4 rounded-2xl">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:min-w-[260px]">
             <div className="text-center">
-              <p className="text-2xl font-extrabold text-primary">{totalSessions}</p>
-              <p className="text-xs font-medium text-muted-foreground">Total Sessions</p>
+              <p className="text-2xl font-extrabold tabular-nums">{totalSessions}</p>
+              <p className="text-[11px] font-medium text-blue-200">Total Sessions</p>
             </div>
-            <div className="text-center border-l border-border">
-              <p className="text-2xl font-extrabold text-emerald-600">₹{totalSpent.toFixed(0)}</p>
-              <p className="text-xs font-medium text-muted-foreground">Total Spent</p>
+            <div className="text-center border-l border-white/15 pl-4">
+              <p className="text-2xl font-extrabold text-emerald-300 tabular-nums">₹{totalSpent.toFixed(0)}</p>
+              <p className="text-[11px] font-medium text-blue-200">Total Spent</p>
             </div>
           </div>
-        </Card>
-      </div>
+        </div>
 
-      {/* Tabs & Content */}
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-12">
+        {/* Tabs & 2-Column Content */}
         <Tabs defaultValue="history" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
-            <TabsTrigger value="history">Past Sessions</TabsTrigger>
-            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+          <TabsList className="grid w-full max-w-md grid-cols-2 mb-6">
+            <TabsTrigger value="history">Past Sessions ({history.length})</TabsTrigger>
+            <TabsTrigger value="upcoming">Upcoming ({upcomingBookings.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="history" className="space-y-3">
+          <TabsContent value="history">
             {history.length > 0 ? (
-              history.map((session, index) => (
-                <HistoryCard key={session.id} session={session} index={index} />
-              ))
+              <div className="grid md:grid-cols-2 gap-4">
+                {history.map((session, index) => (
+                  <HistoryCard key={session.id} session={session} index={index} />
+                ))}
+              </div>
             ) : (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -82,54 +82,56 @@ export default function HistoryPage() {
             )}
           </TabsContent>
 
-          <TabsContent value="upcoming" className="space-y-3">
+          <TabsContent value="upcoming">
             {upcomingBookings.length > 0 ? (
-              upcomingBookings.map((booking, index) => (
-                <motion.div
-                  key={booking.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <Card className="p-4 border-l-4 border-l-primary relative overflow-hidden">
-                    <div className="flex justify-between items-start mb-2">
-                      <div>
-                        <h3 className="font-bold text-lg">{booking.location_name}</h3>
-                        <p className="text-xs text-muted-foreground">{booking.location_address}</p>
+              <div className="grid md:grid-cols-2 gap-4">
+                {upcomingBookings.map((booking, index) => (
+                  <motion.div
+                    key={booking.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.06 }}
+                  >
+                    <Card className="card-border-beam p-4 border-l-4 border-l-primary relative overflow-hidden">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <h3 className="font-bold text-lg">{booking.location_name}</h3>
+                          <p className="text-xs text-muted-foreground">{booking.location_address}</p>
+                        </div>
+                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
+                          Upcoming
+                        </Badge>
                       </div>
-                      <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
-                        Upcoming
-                      </Badge>
-                    </div>
 
-                    <div className="grid grid-cols-2 gap-2 my-3 text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Calendar className="w-4 h-4 text-primary" />
-                        <span className="text-foreground font-medium">{format(new Date(booking.start_time), 'MMM d, p')}</span>
+                      <div className="grid grid-cols-2 gap-2 my-3 text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Calendar className="w-4 h-4 text-primary" />
+                          <span className="text-foreground font-medium">{format(new Date(booking.start_time), 'MMM d, p')}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Car className="w-4 h-4 text-primary" />
+                          <span className="text-foreground font-medium">{booking.vehicle_number}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Car className="w-4 h-4 text-primary" />
-                        <span className="text-foreground font-medium">{booking.vehicle_number}</span>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-border/50">
-                      <div className="text-sm">
-                        <span className="text-muted-foreground">Total: </span>
-                        <span className="font-bold">₹{booking.total_price}</span>
+                      <div className="flex items-center justify-between pt-3 border-t border-border/50">
+                        <div className="text-sm">
+                          <span className="text-muted-foreground">Total: </span>
+                          <span className="font-bold">₹{booking.total_price}</span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive h-8 px-2"
+                          onClick={() => cancelBooking(booking.id)}
+                        >
+                          <XCircle className="w-4 h-4 mr-1" /> Cancel
+                        </Button>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive h-8 px-2"
-                        onClick={() => cancelBooking(booking.id)}
-                      >
-                        <XCircle className="w-4 h-4 mr-1" /> Cancel
-                      </Button>
-                    </div>
-                  </Card>
-                </motion.div>
-              ))
+                    </Card>
+                  </motion.div>
+                ))}
+              </div>
             ) : (
               <Card className="p-8 text-center">
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
