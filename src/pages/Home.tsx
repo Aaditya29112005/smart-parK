@@ -197,7 +197,7 @@ export default function HomePage() {
           <div className="gsap-home-section">
             <Card
               onClick={() => navigate('/parking')}
-              className="p-4 sm:p-5 rounded-2xl border-emerald-500/30 bg-emerald-500/10 cursor-pointer hover:shadow-md transition-all"
+              className="card-border-beam card-border-beam-emerald overflow-hidden p-4 sm:p-5 rounded-2xl border-emerald-500/30 bg-emerald-500/10 cursor-pointer hover:shadow-md transition-all"
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
@@ -253,12 +253,12 @@ export default function HomePage() {
               color: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
               path: '/wallet',
             },
-          ].map((action) => (
+          ].map((action, idx) => (
             <button
               key={action.path}
               type="button"
               onClick={() => navigate(action.path)}
-              className="gsap-home-card p-4 rounded-2xl bg-card border border-border hover:border-primary/40 hover:shadow-card-hover transition-all text-left flex flex-col gap-3"
+              className={`gsap-home-card card-border-beam card-border-beam-delay-${(idx % 3) + 1} p-4 rounded-2xl bg-card border border-border hover:border-primary/40 hover:shadow-card-hover transition-all text-left flex flex-col gap-3`}
             >
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${action.color}`}>
                 <action.icon className="w-5 h-5" aria-hidden="true" />
@@ -275,7 +275,7 @@ export default function HomePage() {
         {topSpot && (
           <Card
             onClick={() => navigate('/find-parking')}
-            className="gsap-home-section p-4 sm:p-5 rounded-2xl border-primary/20 bg-primary/[0.03] hover:bg-primary/[0.06] cursor-pointer transition-colors"
+            className="gsap-home-section card-border-beam card-border-beam-delay-2 overflow-hidden p-4 sm:p-5 rounded-2xl border-primary/20 bg-primary/[0.03] hover:bg-primary/[0.06] cursor-pointer transition-colors"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm">

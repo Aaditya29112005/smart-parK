@@ -569,7 +569,7 @@ export default function LandingPage() {
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
           <div
             ref={heroCardRef}
-            className="relative rounded-[1.75rem] gradient-midnight-blue text-white overflow-hidden border border-blue-950/60 dark:border-white/15 px-5 sm:px-10 pt-10 sm:pt-14 pb-10 sm:pb-12 shadow-2xl"
+            className="card-border-beam card-border-beam-slow relative rounded-[1.75rem] gradient-midnight-blue text-white overflow-hidden border border-blue-950/60 dark:border-white/15 px-5 sm:px-10 pt-10 sm:pt-14 pb-10 sm:pb-12 shadow-2xl"
           >
             {/* Hairline Engineering Coordinate Grid */}
             <div
@@ -677,7 +677,7 @@ export default function LandingPage() {
 
         {/* Architectural Split Metrics Matrix (adapts smoothly to Light & Dark) */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="gsap-matrix-card grid md:grid-cols-12 border border-border rounded-3xl overflow-hidden bg-card shadow-sm">
+          <div className="gsap-matrix-card card-border-beam card-border-beam-delay-1 grid md:grid-cols-12 border border-border rounded-3xl overflow-hidden bg-card shadow-sm">
             <div className="md:col-span-6 gradient-midnight-blue text-white p-7 sm:p-9 flex flex-col justify-between gap-5">
               <div className="space-y-2">
                 <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-blue-200">
@@ -780,7 +780,7 @@ export default function LandingPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-5">
-            {landingAiPicks.map((rec) => (
+            {landingAiPicks.map((rec, idx) => (
               <div
                 key={rec.location.id}
                 data-flip-id={`ai-pick-${rec.location.id}`}
@@ -788,7 +788,7 @@ export default function LandingPage() {
                   sessionStorage.setItem('pending_booking_location_id', rec.location.id);
                   navigate(`/find-parking?city=${selectedCity}&vehicle=${selectedVehicleType}`);
                 }}
-                className="gsap-ai-card group rounded-3xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-card-hover transition-all cursor-pointer flex flex-col justify-between"
+                className={`gsap-ai-card card-border-beam card-border-beam-delay-${(idx % 3) + 1} group rounded-3xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-card-hover transition-all cursor-pointer flex flex-col justify-between`}
               >
                 <div>
                   <div className="relative h-44 bg-muted overflow-hidden">
@@ -877,7 +877,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="gsap-reveal-group grid md:grid-cols-3 border border-border rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-border bg-card shadow-sm">
+          <div className="gsap-reveal-group card-border-beam card-border-beam-slow card-border-beam-delay-2 grid md:grid-cols-3 border border-border rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-border bg-card shadow-sm">
             {[
               {
                 index: '01',
@@ -979,9 +979,9 @@ export default function LandingPage() {
 
             {/* Mobile App Preview on Theme-Adaptive Ice-Slate / Raised Dark Container */}
             <div ref={phoneStageRef} className="gsap-phone-stage lg:col-span-6 flex justify-center">
-              <div className="w-full max-w-md rounded-3xl bg-muted border border-border p-6 sm:p-8 flex justify-center">
+              <div className="card-border-beam card-border-beam-delay-1 w-full max-w-md rounded-3xl bg-muted border border-border p-6 sm:p-8 flex justify-center">
                 <div className="gsap-phone-device w-[290px] bg-card text-foreground rounded-[2.2rem] border-4 border-foreground/80 p-4 shadow-xl space-y-4 will-change-transform">
-                  <div className="rounded-2xl gradient-midnight-blue text-white p-4 space-y-2 shadow-md">
+                  <div className="card-border-beam card-border-beam-emerald rounded-2xl gradient-midnight-blue text-white p-4 space-y-2 shadow-md">
                     <div className="flex items-center justify-between text-[11px] text-blue-200">
                       <span>Smart Park Balance</span>
                       <span className="bg-white/20 px-2 py-0.5 rounded-full font-semibold">Active</span>
@@ -1055,7 +1055,7 @@ export default function LandingPage() {
             </h2>
           </div>
 
-          <div className="gsap-reveal-group grid md:grid-cols-3 border border-border rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-border bg-card shadow-sm">
+          <div className="gsap-reveal-group card-border-beam card-border-beam-slow card-border-beam-delay-2 grid md:grid-cols-3 border border-border rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-border bg-card shadow-sm">
             {[
               {
                 name: 'Rohan Kulkarni',
@@ -1102,7 +1102,7 @@ export default function LandingPage() {
 
         {/* Dark Blue Black Gradient Bottom CTA Banner */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="gsap-cta-banner rounded-3xl gradient-midnight-blue border border-blue-950/60 text-white p-8 sm:p-12 grid md:grid-cols-12 gap-8 items-center shadow-xl">
+          <div className="gsap-cta-banner card-border-beam card-border-beam-delay-2 rounded-3xl gradient-midnight-blue border border-blue-950/60 overflow-hidden text-white p-8 sm:p-12 grid md:grid-cols-12 gap-8 items-center shadow-xl">
             <div className="md:col-span-7 space-y-4">
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
                 Be part of the future of smart parking today

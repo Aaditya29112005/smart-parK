@@ -108,7 +108,7 @@ export function AIRecommendationDeck({
       <Card
         onClick={() => onSelectRoute(topPick)}
         className={cn(
-          'gsap-deck-card overflow-hidden rounded-2xl border transition-all cursor-pointer group hover:shadow-card-hover bg-card',
+          'gsap-deck-card card-border-beam overflow-hidden rounded-2xl border transition-all cursor-pointer group hover:shadow-card-hover bg-card',
           selectedLocationId === topPick.location.id
             ? 'border-primary ring-1 ring-primary/30'
             : 'border-border'
@@ -220,12 +220,12 @@ export function AIRecommendationDeck({
       {/* Runner-Up Airbnb-Style Horizontal Strip */}
       {runnerUps.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
-          {runnerUps.map((rec) => (
+          {runnerUps.map((rec, idx) => (
             <Card
               key={rec.location.id}
               onClick={() => onSelectRoute(rec)}
               className={cn(
-                'gsap-deck-card p-2.5 rounded-xl border cursor-pointer transition-all hover:shadow-sm bg-card space-y-1.5',
+                `gsap-deck-card card-border-beam card-border-beam-delay-${idx + 1} overflow-hidden p-2.5 rounded-xl border cursor-pointer transition-all hover:shadow-sm bg-card space-y-1.5`,
                 selectedLocationId === rec.location.id
                   ? 'border-primary ring-1 ring-primary/30'
                   : 'border-border'
