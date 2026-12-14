@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,79 +6,93 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 47.4% 11.2%;
+    color-scheme: light dark;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --background: 216 33% 98%;
+    --foreground: 0 0% 5%;
+
+    --muted: 216 40% 94%;
+    --muted-foreground: 220 9% 36%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 47.4% 11.2%;
+    --popover-foreground: 0 0% 5%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: 216 20% 88%;
+    --input: 216 20% 86%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 47.4% 11.2%;
+    --card-foreground: 0 0% 5%;
 
-    --primary: 250 84% 54%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 210 68% 27%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 216 40% 94%;
+    --secondary-foreground: 0 0% 5%;
 
-    --accent: 45 93% 47%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 28 84% 56%;
+    --accent-foreground: 0 0% 100%;
 
-    --success: 142.1 70.6% 45.3%;
-    --success-foreground: 210 40% 98%;
+    --success: 152 69% 40%;
+    --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
-    --warning-foreground: 210 40% 98%;
+    --warning-foreground: 0 0% 5%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 56%;
+    --destructive-foreground: 0 0% 100%;
 
-    --ring: 250 84% 54%;
-
+    --ring: 210 68% 27%;
     --radius: 0.75rem;
+
+    --color-scrollbar-track: light-dark(#eef2f7, #141414);
+    --color-scrollbar-thumb: light-dark(#94a3b8, #3f3f46);
+    scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
   }
 
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Focus Industries-inspired Obsidian Dark Theme (#0C0C0C ink, #161618 raised) */
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 0 0% 5%;
+    --foreground: 0 0% 98%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 0 0% 11%;
+    --muted-foreground: 220 8% 72%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    --border: 0 0% 17%;
+    --input: 0 0% 17%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 9%;
+    --card-foreground: 0 0% 98%;
 
-    --primary: 250 84% 54%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 219 100% 56%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 0 0% 13%;
+    --secondary-foreground: 0 0% 98%;
 
-    --accent: 45 93% 47%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 28 84% 58%;
+    --accent-foreground: 0 0% 100%;
 
-    --success: 142.1 70.6% 45.3%;
-    --success-foreground: 210 40% 98%;
+    --success: 152 69% 45%;
+    --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
-    --warning-foreground: 210 40% 98%;
+    --warning-foreground: 0 0% 5%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 65% 48%;
+    --destructive-foreground: 0 0% 100%;
 
-    --ring: 250 84% 54%;
+    --ring: 219 100% 56%;
   }
 }
 
@@ -87,25 +101,101 @@
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  select option {
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
   }
 }
 
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border: 1px solid hsl(var(--border));
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-spec {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.gradient-midnight-blue,
 .gradient-hero {
-  background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+  background-color: #020a18;
+  background-image:
+    radial-gradient(circle at 8% 92%, rgba(33, 94, 138, 0.55) 0%, rgba(11, 36, 71, 0.25) 45%, transparent 72%),
+    linear-gradient(45deg, #1b4b72 0%, #0b2447 36%, #030e21 72%, #000205 100%);
+}
+
+.dark .gradient-hero {
+  background-color: #090d16;
+  background-image: linear-gradient(135deg, #111827 0%, #0c0c0c 100%);
+  border-bottom: 1px solid hsl(var(--border));
 }
 
 .gradient-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+  background: linear-gradient(45deg, #1b4b72 0%, #082040 55%, #020b1c 100%);
+}
+
+.dark .gradient-primary {
+  background: linear-gradient(135deg, #1668ff 0%, #0ea5e9 100%);
 }
 
 .gradient-secondary {
-  background: linear-gradient(135deg, #f472b6 0%, #fbbf24 100%);
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
 }
 
 .glass-morphism {
   @apply bg-white/10 backdrop-blur-md border border-white/20;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* AI Navigation Path Animation */
@@ -116,9 +206,14 @@
 }
 
 .ai-path-glow {
-  stroke: #6366f1;
+  stroke: #1668ff;
   stroke-width: 4;
   stroke-dasharray: 10, 10;
   animation: dash 1s linear infinite;
-  filter: drop-shadow(0 0 5px rgba(99, 102, 241, 0.5));
+  filter: drop-shadow(0 0 5px rgba(22, 104, 255, 0.45));
+}
+
+/* Dark Mode OpenStreetMap Tiles (no third-party API key required) */
+.dark-osm-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(94%) contrast(92%);
 }

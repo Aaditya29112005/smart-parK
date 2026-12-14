@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
     Car,
     ShieldCheck,
@@ -16,21 +16,37 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { useParking } from "@/contexts/ParkingContext";
 
 export default function DriverAuth() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const { toast } = useToast();
+    const { setUser } = useParking();
     const [isLogin, setIsLogin] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const timerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+        };
+    }, []);
+
+    const rawRedirect = searchParams.get('redirect');
+    const safeRedirect =
+        rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+            ? rawRedirect
+            : '/driver/dashboard';
 
     const handleAuth = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isLoading) return;
         setIsLoading(true);
 
-        // Mock Auth Logic
-        setTimeout(() => {
+        timerRef.current = window.setTimeout(() => {
             const mockDriver = {
                 id: "d1",
                 email: email || "driver@smartpark.com",
@@ -39,15 +55,15 @@ export default function DriverAuth() {
                 is_valet: true
             };
 
-            localStorage.setItem("user", JSON.stringify(mockDriver));
+            setUser(mockDriver);
             toast({
                 title: isLogin ? "Welcome Back, Chief! 🏎️" : "Account Created! 🚀",
                 description: isLogin ? "Link established. Fetching active assignments..." : "Your driver profile is ready for deployment.",
             });
 
-            navigate("/driver/dashboard");
+            navigate(safeRedirect);
             setIsLoading(false);
-        }, 1500);
+        }, 600);
     };
 
     return (

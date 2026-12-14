@@ -9,9 +9,13 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { MOCK_PARKING_LOCATIONS, ParkingLocation } from '@/data/parkingLocations';
 import { MobileLayout } from '@/components/layout/MobileLayout';
+import { useParking } from '@/contexts/ParkingContext';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdvancedSearchPage() {
     const navigate = useNavigate();
+    const { user } = useParking();
+    const { toast } = useToast();
     const [searchQuery, setSearchQuery] = useState('');
     const [showFilters, setShowFilters] = useState(false);
     const [sortBy, setSortBy] = useState<'distance' | 'price' | 'rating'>('distance');
@@ -70,6 +74,15 @@ export default function AdvancedSearchPage() {
     }, [searchQuery, priceRange, maxDistance, filters, sortBy]);
 
     const handleLocationSelect = (location: ParkingLocation) => {
+        if (!user) {
+            toast({
+                title: 'Sign in to book this hub',
+                description: 'Sign in with Google or email to select a slot.',
+            });
+            sessionStorage.setItem('pending_booking_location_id', location.id);
+            navigate(`/auth?redirect=${encodeURIComponent('/find-parking')}`);
+            return;
+        }
         // Navigate to booking with location data
         navigate('/slots', { state: { location } });
     };
@@ -78,44 +91,49 @@ export default function AdvancedSearchPage() {
         <MobileLayout>
             <div className="min-h-screen bg-background">
                 {/* Header */}
-                <div className="bg-primary text-primary-foreground p-6 pb-8">
-                    <h1 className="text-2xl font-bold mb-4">Find Parking</h1>
+                <div className="gradient-hero text-white px-4 sm:px-6 py-6">
+                    <div className="max-w-3xl mx-auto">
+                        <h1 className="text-2xl font-extrabold tracking-tight mb-4">Filter Parking Hubs</h1>
 
-                    {/* Search Bar */}
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-primary-foreground/60" />
-                        <Input
-                            placeholder="Search by location, landmark, or address..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-10 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/60"
-                        />
-                    </div>
+                        {/* Search Bar */}
+                        <div className="relative">
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
+                            <Input
+                                placeholder="Search by location, landmark, or address..."
+                                aria-label="Search parking locations"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-10 h-11 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border-0 shadow-sm"
+                            />
+                        </div>
 
-                    {/* Filter Toggle & Sort */}
-                    <div className="flex gap-2 mt-4">
-                        <Button
-                            variant={showFilters ? 'secondary' : 'outline'}
-                            size="sm"
-                            onClick={() => setShowFilters(!showFilters)}
-                            className="flex-1"
-                        >
-                            <SlidersHorizontal className="w-4 h-4 mr-2" />
-                            Filters
-                        </Button>
-                        <select
-                            value={sortBy}
-                            onChange={(e) => setSortBy(e.target.value as any)}
-                            className="px-3 py-2 rounded-md bg-primary-foreground/10 border border-primary-foreground/20 text-primary-foreground text-sm"
-                        >
-                            <option value="distance">Distance</option>
-                            <option value="price">Price</option>
-                            <option value="rating">Rating</option>
-                        </select>
+                        {/* Filter Toggle & Sort */}
+                        <div className="flex gap-2.5 mt-3">
+                            <Button
+                                variant={showFilters ? 'secondary' : 'outline'}
+                                size="sm"
+                                onClick={() => setShowFilters(!showFilters)}
+                                className="flex-1 h-10 rounded-xl bg-white/15 border-white/25 text-white hover:bg-white/25 hover:text-white font-semibold"
+                            >
+                                <SlidersHorizontal className="w-4 h-4 mr-2" aria-hidden="true" />
+                                {showFilters ? 'Hide Filters' : 'More Filters'}
+                            </Button>
+                            <select
+                                aria-label="Sort parking results"
+                                value={sortBy}
+                                onChange={(e) => setSortBy(e.target.value as any)}
+                                className="px-3.5 h-10 rounded-xl bg-white text-slate-900 text-sm font-semibold shadow-sm"
+                            >
+                                <option value="distance">Nearest first</option>
+                                <option value="price">Lowest price</option>
+                                <option value="rating">Highest rated</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
                 {/* Filters Panel */}
+                <div className="max-w-3xl mx-auto">
                 {showFilters && (
                     <Card className="m-4 p-4 space-y-4">
                         <div>
@@ -244,6 +262,7 @@ export default function AdvancedSearchPage() {
                             </Button>
                         </div>
                     )}
+                </div>
                 </div>
             </div>
         </MobileLayout>

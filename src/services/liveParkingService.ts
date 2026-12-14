@@ -52,10 +52,12 @@ export function simulateLiveUpdates(
     slots: LiveParkingSlot[],
     callback: (updatedSlots: LiveParkingSlot[]) => void
 ) {
-    const interval = setInterval(() => {
-        const updatedSlots = [...slots];
+    let currentSlots = [...slots];
 
-        // Randomly free up 1-2 slots (cars leaving)
+    const interval = setInterval(() => {
+        const updatedSlots = [...currentSlots];
+
+        // Randomly free up 1 slot (cars leaving)
         const occupiedSlots = updatedSlots.filter(s => !s.is_available);
         if (occupiedSlots.length > 0 && Math.random() < 0.3) {
             const randomOccupied = occupiedSlots[Math.floor(Math.random() * occupiedSlots.length)];
@@ -81,6 +83,7 @@ export function simulateLiveUpdates(
             };
         }
 
+        currentSlots = updatedSlots;
         callback(updatedSlots);
     }, 15000); // Update every 15 seconds
 

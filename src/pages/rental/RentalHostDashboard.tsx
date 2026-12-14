@@ -8,12 +8,17 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { INITIAL_RENTAL_LISTINGS, INITIAL_HOST_EARNINGS, INITIAL_BOOKINGS } from '@/data/rentalData';
+import { INITIAL_HOST_EARNINGS } from '@/data/rentalData';
+import { useParking } from '@/contexts/ParkingContext';
+import { useToast } from '@/hooks/use-toast';
 
 export default function RentalHostDashboard() {
   const navigate = useNavigate();
+  const { user, rentalListings, rentalBookings } = useParking();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'overview' | 'listings' | 'bookings' | 'earnings' | 'verification' | 'subscriptions'>('overview');
   const [earnings, setEarnings] = useState(INITIAL_HOST_EARNINGS);
+  const [currentPlan, setCurrentPlan] = useState('Pro');
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 selection:bg-primary selection:text-white pb-20">
@@ -31,14 +36,14 @@ export default function RentalHostDashboard() {
                   🟢 Verified Host
                 </Badge>
               </div>
-              <p className="text-xs text-slate-500 font-medium">Rajesh Sharma • Host ID #HST-8841</p>
+              <p className="text-xs text-slate-500 font-medium">{user?.name || 'Rajesh Sharma'} • Host ID #HST-8841</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <Button
               onClick={() => navigate('/rental-parking/host/create')}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md"
+              className="bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-xl shadow-md"
             >
               <Plus className="w-4 h-4 mr-1.5" /> List New Parking Space
             </Button>
@@ -51,19 +56,19 @@ export default function RentalHostDashboard() {
         {/* Navigation Sub-Tabs */}
         <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-sm">
           {[
-            { id: 'overview', label: '📊 Dashboard Overview' },
-            { id: 'listings', label: '🅿️ My Parking Listings' },
-            { id: 'bookings', label: '📅 Bookings & Requests' },
-            { id: 'earnings', label: '💰 Earnings & Payouts' },
-            { id: 'verification', label: '🛡️ Host Verification' },
-            { id: 'subscriptions', label: '⭐ Host Subscriptions' }
+            { id: 'overview', label: 'Overview' },
+            { id: 'listings', label: 'My Listings' },
+            { id: 'bookings', label: 'Bookings' },
+            { id: 'earnings', label: 'Earnings' },
+            { id: 'verification', label: 'Verification' },
+            { id: 'subscriptions', label: 'Plans' }
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                 activeTab === tab.id
-                  ? 'bg-indigo-600 text-white shadow-md'
+                  ? 'bg-primary text-white shadow-md'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -113,7 +118,7 @@ export default function RentalHostDashboard() {
                 </div>
 
                 <div className="space-y-3">
-                  {INITIAL_BOOKINGS.map((bk) => (
+                  {rentalBookings.map((bk) => (
                     <div key={bk.id} className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-4">
                       <div>
                         <div className="flex items-center gap-2">
@@ -180,7 +185,7 @@ export default function RentalHostDashboard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {INITIAL_RENTAL_LISTINGS.map((item) => (
+              {rentalListings.map((item) => (
                 <Card key={item.id} className="p-5 bg-white border-slate-200 rounded-3xl shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
                     <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold">
@@ -219,7 +224,7 @@ export default function RentalHostDashboard() {
           <Card className="p-6 bg-white border-slate-200 rounded-3xl shadow-sm space-y-4">
             <h3 className="text-lg font-black text-slate-900">All Bookings & Reservation Requests</h3>
             <div className="space-y-3">
-              {INITIAL_BOOKINGS.map((bk) => (
+              {rentalBookings.map((bk) => (
                 <div key={bk.id} className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
@@ -270,7 +275,24 @@ export default function RentalHostDashboard() {
                   <p className="text-xs font-bold text-emerald-800">Pending Settlement (Next Auto-Payout on Monday)</p>
                   <p className="text-base font-black text-slate-900">₹{earnings.pendingSettlement.toLocaleString('en-IN')}</p>
                 </div>
-                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+                <Button
+                  onClick={() => {
+                    if (earnings.pendingSettlement <= 0) {
+                      toast({ title: 'No pending payout', description: 'All earnings have already been settled.' });
+                      return;
+                    }
+                    setEarnings((prev) => ({
+                      ...prev,
+                      paidEarnings: prev.paidEarnings + prev.pendingSettlement,
+                      pendingSettlement: 0,
+                    }));
+                    toast({
+                      title: 'Instant Transfer Initiated',
+                      description: `₹${earnings.pendingSettlement.toLocaleString('en-IN')} sent to your linked bank account.`,
+                    });
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl"
+                >
                   Request Instant Transfer
                 </Button>
               </div>
@@ -319,19 +341,30 @@ export default function RentalHostDashboard() {
                 { name: 'Pro', price: '₹499/mo', fee: '7% fee', desc: 'Advanced analytics & instant payout.', current: true },
                 { name: 'Business', price: '₹1,499/mo', fee: '5% fee', desc: 'Multiple parking spots & staff access.', current: false },
                 { name: 'Enterprise', price: 'Custom', fee: 'Custom', desc: 'Multi-location commercial management.', current: false }
-              ].map((tier, idx) => (
-                <Card key={idx} className={`p-5 rounded-3xl border shadow-sm ${tier.current ? 'bg-indigo-50/50 border-indigo-300' : 'bg-white border-slate-200'} space-y-4`}>
+              ].map((tier, idx) => {
+                const isActive = currentPlan === tier.name;
+                return (
+                <Card key={idx} className={`p-5 rounded-3xl border shadow-sm ${isActive ? 'bg-indigo-50/50 border-indigo-300' : 'bg-white border-slate-200'} space-y-4`}>
                   <div>
                     <h4 className="text-base font-bold text-slate-900">{tier.name}</h4>
                     <p className="text-xl font-black text-indigo-600 mt-1">{tier.price}</p>
                     <p className="text-[10px] text-slate-500 font-bold">{tier.fee}</p>
                   </div>
                   <p className="text-xs text-slate-600">{tier.desc}</p>
-                  <Button className={`w-full text-xs font-bold rounded-xl ${tier.current ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
-                    {tier.current ? 'Active Plan' : 'Upgrade Plan'}
+                  <Button
+                    onClick={() => {
+                      setCurrentPlan(tier.name);
+                      toast({
+                        title: `${tier.name} Plan Selected`,
+                        description: `Your host account is now on the ${tier.name} tier.`,
+                      });
+                    }}
+                    className={`w-full text-xs font-bold rounded-xl ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                  >
+                    {isActive ? 'Active Plan' : 'Select Plan'}
                   </Button>
                 </Card>
-              ))}
+              );})}
             </div>
           </div>
         )}

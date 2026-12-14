@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, MapPin, Car, Loader2, AlertCircle, Ticket, CheckCircle2, Compass, Navigation } from 'lucide-react';
@@ -12,6 +12,7 @@ import { VEHICLE_RATES, VEHICLE_ICONS } from '@/types/parking';
 import { DigitalTicket } from '@/components/parking/DigitalTicket';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ARTerminal } from '@/components/parking/ARTerminal';
+import { STORAGE_KEYS, safeWriteJSON } from '@/lib/storage';
 
 export default function ActiveParkingPage() {
   const navigate = useNavigate();
@@ -20,10 +21,7 @@ export default function ActiveParkingPage() {
     user,
     activeSession,
     setActiveSession,
-    slots,
     setSlots,
-    history,
-    setHistory,
     valetAssignments,
   } = useParking();
   const [isLoading, setIsLoading] = useState(false);
@@ -31,20 +29,22 @@ export default function ActiveParkingPage() {
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const [isAROpen, setIsAROpen] = useState(false);
   const [userCoords, setUserCoords] = useState<{ lat: number, lng: number } | null>(null);
+  const stopTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Check for active session in localStorage
-    const savedSession = localStorage.getItem('parking_active_session');
-    if (savedSession && !activeSession) {
-      setActiveSession(JSON.parse(savedSession));
-    }
+    return () => {
+      if (stopTimerRef.current !== null) {
+        window.clearTimeout(stopTimerRef.current);
+      }
+    };
+  }, []);
 
-    if (!savedSession && !activeSession) {
+  useEffect(() => {
+    if (!activeSession) {
       navigate('/home');
       return;
     }
 
-    // Get live location for AR
     if ('geolocation' in navigator) {
       const watchId = navigator.geolocation.watchPosition(
         (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
@@ -53,64 +53,55 @@ export default function ActiveParkingPage() {
       );
       return () => navigator.geolocation.clearWatch(watchId);
     }
-  }, [activeSession, navigate, setActiveSession]);
+  }, [activeSession, navigate]);
 
   useEffect(() => {
     if (!activeSession) return;
 
-    // Calculate current amount every second
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       const start = new Date(activeSession.start_time).getTime();
       const now = Date.now();
-      const diffInSeconds = Math.floor((now - start) / 1000);
+      const diffInSeconds = Math.max(0, Math.floor((now - start) / 1000));
       const rate = VEHICLE_RATES[activeSession.vehicle?.type || 'car'];
       const amount = (diffInSeconds / 3600) * rate;
       setCurrentAmount(amount);
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => window.clearInterval(interval);
   }, [activeSession]);
 
   const handleStopParking = async () => {
-    if (!activeSession) return;
+    if (!activeSession || isLoading) return;
 
     setIsLoading(true);
 
     const endTime = new Date().toISOString();
     const start = new Date(activeSession.start_time).getTime();
     const end = new Date(endTime).getTime();
-    const diffInSeconds = Math.floor((end - start) / 1000);
+    const diffInSeconds = Math.max(0, Math.floor((end - start) / 1000));
     const rate = VEHICLE_RATES[activeSession.vehicle?.type || 'car'];
-    const finalAmount = Math.max(1, (diffInSeconds / 3600) * rate);
+    const finalAmount = Math.max(rate * 0.5, (diffInSeconds / 3600) * rate);
 
-    // Complete the session
     const completedSession = {
       ...activeSession,
       end_time: endTime,
-      amount: finalAmount,
+      amount: Math.round(finalAmount * 100) / 100,
       status: 'completed' as const,
     };
 
-    // Free up the slot
-    const updatedSlots = slots.map((s) =>
-      s.id === activeSession.slot_id ? { ...s, is_available: true } : s
+    // Free up the slot cleanly in shared context
+    setSlots((prev) =>
+      prev.map((s) => (s.id === activeSession.slot_id ? { ...s, is_available: true } : s))
     );
-    setSlots(updatedSlots);
-    localStorage.setItem('parking_slots', JSON.stringify(updatedSlots));
 
-    // Add to history
-    const updatedHistory = [completedSession, ...history];
-    setHistory(updatedHistory);
-    localStorage.setItem('parking_history', JSON.stringify(updatedHistory));
-
-    // Clear active session
+    // Persist pending checkout bill so refreshing /bill never loses checkout state
+    safeWriteJSON(STORAGE_KEYS.PENDING_BILL, completedSession);
     setActiveSession(null);
-    localStorage.removeItem('parking_active_session');
 
-    setTimeout(() => {
+    stopTimerRef.current = window.setTimeout(() => {
       setIsLoading(false);
       navigate('/bill', { state: { session: completedSession } });
-    }, 500);
+    }, 350);
   };
 
   const activeValet = valetAssignments.find(a => a.customer_id === user?.id && a.status !== 'completed' && a.status !== 'parked');
@@ -141,13 +132,14 @@ export default function ActiveParkingPage() {
           />
         </div>
 
-        <div className="relative z-10">
+        <div className="relative z-10 max-w-2xl mx-auto">
           <div className="flex items-center justify-between mb-4">
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Back to home"
               onClick={() => navigate('/home')}
-              className="text-primary-foreground hover:bg-primary-foreground/20"
+              className="text-primary-foreground hover:bg-white/15 hover:text-primary-foreground"
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
@@ -155,25 +147,25 @@ export default function ActiveParkingPage() {
               variant="glass"
               size="sm"
               onClick={() => setIsTicketOpen(true)}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-black uppercase text-[10px] tracking-widest gap-2"
+              className="bg-white/15 hover:bg-white/25 text-white border-white/25 font-semibold text-xs gap-2 rounded-xl"
             >
-              <Ticket className="w-4 h-4" />
+              <Ticket className="w-4 h-4" aria-hidden="true" />
               Digital Ticket
             </Button>
           </div>
 
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center"
+            className="text-center pb-4"
           >
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <div className="w-3 h-3 rounded-full bg-success animate-pulse" />
-              <span className="text-sm font-medium text-primary-foreground/80">
-                ACTIVE PARKING
+            <div className="inline-flex items-center justify-center gap-2 mb-1.5 px-3 py-1 rounded-full bg-white/15">
+              <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-xs font-semibold text-white">
+                Active Session
               </span>
             </div>
-            <h1 className="text-2xl font-bold">Parking in Progress</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight">Parking in Progress</h1>
           </motion.div>
         </div>
       </div>
@@ -185,7 +177,7 @@ export default function ActiveParkingPage() {
       </Dialog>
 
       {/* Timer */}
-      <div className="px-4 flex justify-center -mt-6">
+      <div className="max-w-2xl mx-auto px-4 flex justify-center -mt-6">
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -198,40 +190,40 @@ export default function ActiveParkingPage() {
       {/* Valet Status HUD */}
       <AnimatePresence>
         {(activeValet || parkedValet) && (
-          <div className="px-4 mt-8">
+          <div className="max-w-2xl mx-auto px-4 mt-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
             >
-              <Card className={`p-5 border-2 ${parkedValet ? 'border-emerald-500/20 bg-emerald-50/50' : 'border-primary/20 bg-primary/5'} relative overflow-hidden`}>
+              <Card className={`p-5 border ${parkedValet ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-primary/30 bg-primary/5'} relative overflow-hidden rounded-2xl`}>
                 <div className={`absolute top-0 right-0 w-32 h-32 ${parkedValet ? 'bg-emerald-500/10' : 'bg-primary/10'} rounded-full -mr-16 -mt-16 blur-2xl`} />
 
                 <div className="flex justify-between items-start mb-4 relative z-10">
                   <div className="flex items-center gap-2">
                     <div className={`w-2 h-2 rounded-full ${parkedValet ? 'bg-emerald-500' : 'bg-primary'} animate-pulse`} />
-                    <span className={`text-[10px] font-black ${parkedValet ? 'text-emerald-600' : 'text-primary'} uppercase tracking-widest`}>
-                      {parkedValet ? 'Mission Success' : 'Valet Mission Active'}
+                    <span className={`text-xs font-bold ${parkedValet ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'} uppercase tracking-wider`}>
+                      {parkedValet ? 'Parked' : 'Valet Active'}
                     </span>
                   </div>
-                  <Badge variant="outline" className={`${parkedValet ? 'bg-emerald-500/10 text-emerald-600 border-emerald-200' : 'bg-primary/10 text-primary border-primary/20'} text-[9px] font-black uppercase`}>
+                  <Badge variant="outline" className={`${parkedValet ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-primary/10 text-primary border-primary/20'} text-[10px] font-bold uppercase`}>
                     {(activeValet || parkedValet)?.status}
                   </Badge>
                 </div>
 
                 <div className="flex items-center gap-4 relative z-10">
-                  <div className={`w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center ${parkedValet ? 'text-emerald-600' : 'text-primary'}`}>
-                    {parkedValet ? <CheckCircle2 className="w-6 h-6 animate-bounce" /> : <Navigation className="w-6 h-6 animate-pulse" />}
+                  <div className={`w-12 h-12 rounded-2xl bg-card border border-border shadow-sm flex items-center justify-center ${parkedValet ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'}`}>
+                    {parkedValet ? <CheckCircle2 className="w-6 h-6" /> : <Navigation className="w-6 h-6 animate-pulse" />}
                   </div>
                   <div>
-                    <h3 className="font-black text-slate-800 text-sm">
+                    <h3 className="font-bold text-foreground text-sm">
                       {parkedValet ? 'Vehicle Parked Successfully' :
-                        activeValet?.status === 'pending' ? 'Dispatching Valet...' :
+                        activeValet?.status === 'pending' ? 'Assigning Valet Driver...' :
                           activeValet?.status === 'accepted' ? 'Valet En Route' :
-                            activeValet?.status === 'in-progress' ? 'Securing Vehicle' : 'Mission Success!'}
+                            activeValet?.status === 'in-progress' ? 'Parking Vehicle' : 'Vehicle Parked'}
                     </h3>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase mt-0.5">
-                      {(activeValet || parkedValet)?.driver_id ? 'Driver: Rajesh Kumar' : 'Assigning nearest elite driver'}
+                    <p className="text-xs font-medium text-muted-foreground mt-0.5">
+                      {(activeValet || parkedValet)?.driver_id ? 'Driver: Rajesh Kumar' : 'Finding nearest valet'}
                     </p>
                   </div>
                 </div>
@@ -240,13 +232,23 @@ export default function ActiveParkingPage() {
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
-                    className="mt-4 p-3 bg-emerald-500 rounded-xl flex items-center justify-between text-white shadow-lg shadow-emerald-200"
+                    className="mt-4 p-3 bg-emerald-600 rounded-xl flex items-center justify-between text-white shadow-sm"
                   >
                     <div className="flex items-center gap-2">
                       <MapPin className="w-4 h-4" />
-                      <span className="text-xs font-black uppercase tracking-tighter">Secured at {parkedValet.slot_name}</span>
+                      <span className="text-xs font-bold">Parked at {parkedValet.slot_name}</span>
                     </div>
-                    <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 h-8 text-[10px] font-black uppercase">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        toast({
+                          title: `Slot ${parkedValet.slot_name} Verified`,
+                          description: `Your vehicle photo & parking log at ${parkedValet.location} are attached to your digital ticket.`,
+                        })
+                      }
+                      className="text-white hover:bg-white/15 hover:text-white h-8 text-xs font-semibold"
+                    >
                       View Photo
                     </Button>
                   </motion.div>
@@ -258,7 +260,7 @@ export default function ActiveParkingPage() {
       </AnimatePresence>
 
       {/* Info Cards */}
-      <div className="px-4 mt-8 space-y-4">
+      <div className="max-w-2xl mx-auto px-4 mt-6 space-y-4">
         {/* Vehicle & Slot Info */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -335,19 +337,15 @@ export default function ActiveParkingPage() {
         )}
 
         {/* AR Guide Button */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-        >
+        <div>
           <Button
             onClick={() => setIsAROpen(true)}
-            className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black uppercase italic tracking-tighter flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(var(--primary),0.3)]"
+            className="w-full h-13 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold flex items-center justify-center gap-2.5 shadow-md"
           >
-            <Compass className="w-6 h-6 animate-pulse" />
+            <Compass className="w-5 h-5" aria-hidden="true" />
             Find My Car (AR Guide)
           </Button>
-        </motion.div>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -364,20 +362,22 @@ export default function ActiveParkingPage() {
       </AnimatePresence>
 
       {/* Stop Button */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-card border-t border-border">
-        <Button
-          variant="destructive"
-          size="xl"
-          className="w-full shadow-lg shadow-red-100"
-          onClick={handleStopParking}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            'Stop Parking'
-          )}
-        </Button>
+      <div className="fixed bottom-0 left-0 right-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] bg-card/95 backdrop-blur-lg border-t border-border">
+        <div className="max-w-2xl mx-auto">
+          <Button
+            variant="destructive"
+            size="lg"
+            className="w-full h-12 rounded-xl font-bold shadow-md"
+            onClick={handleStopParking}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              'Stop Parking & Checkout'
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

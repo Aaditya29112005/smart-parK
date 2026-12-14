@@ -6,22 +6,19 @@ import { useToast } from '@/hooks/use-toast';
 export default function SmartScan() {
     const navigate = useNavigate();
     const { toast } = useToast();
-    const { setVehicles, vehicles } = useParking();
+    const { setVehicles, setSelectedVehicle, user } = useParking();
 
     const handleScan = (plateNumber: string) => {
-        // Create new vehicle object
         const newVehicle = {
-            id: Math.random().toString(36).substr(2, 9),
-            user_id: 'demo',
+            id: `veh_${Date.now()}`,
+            user_id: user?.id || 'demo',
             number: plateNumber,
             type: 'car' as const,
             created_at: new Date().toISOString()
         };
 
-        // Add to global state
-        const updatedVehicles = [newVehicle, ...vehicles];
-        setVehicles(updatedVehicles);
-        localStorage.setItem('parking_vehicles', JSON.stringify(updatedVehicles));
+        setVehicles((prev) => [newVehicle, ...prev]);
+        setSelectedVehicle(newVehicle);
 
         toast({
             title: "Vehicle Link Successful",

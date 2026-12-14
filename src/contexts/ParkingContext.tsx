@@ -1,25 +1,56 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Vehicle, ParkingSlot, ParkingSession, ParkingLot, User, Driver, SystemLog, ValetAssignment, ValetStatus, Booking } from '@/types/parking';
-import { getCurrentUser, onAuthStateChange } from '@/services/authService';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import {
+  Vehicle,
+  ParkingSlot,
+  ParkingSession,
+  ParkingLot,
+  User,
+  Driver,
+  SystemLog,
+  ValetAssignment,
+  ValetStatus,
+  Booking,
+  WalletTransaction,
+} from '@/types/parking';
+import { RentalListing, RentalBooking } from '@/types/rental';
+import { INITIAL_RENTAL_LISTINGS, INITIAL_BOOKINGS } from '@/data/rentalData';
+import {
+  DEMO_VEHICLES,
+  DEMO_HISTORY,
+  DEMO_SLOTS,
+  DEFAULT_LOTS,
+  DEFAULT_DRIVERS,
+  DEFAULT_VALET_ASSIGNMENTS,
+  DEFAULT_WALLET,
+  StoredWalletState,
+} from '@/data/defaultParkingData';
+import { STORAGE_KEYS, safeReadJSON, safeWriteJSON, clearAuthStorage } from '@/lib/storage';
+import { getCurrentUser, onAuthStateChange, signOut } from '@/services/authService';
 
 interface ParkingContextType {
   user: User | null;
   setUser: (user: User | null) => void;
+  logout: () => Promise<void>;
   isLoading: boolean;
   vehicles: Vehicle[];
-  setVehicles: (vehicles: Vehicle[]) => void;
+  setVehicles: React.Dispatch<React.SetStateAction<Vehicle[]>>;
   slots: ParkingSlot[];
-  setSlots: (slots: ParkingSlot[]) => void;
+  setSlots: React.Dispatch<React.SetStateAction<ParkingSlot[]>>;
   activeSession: ParkingSession | null;
   setActiveSession: (session: ParkingSession | null) => void;
   selectedVehicle: Vehicle | null;
   setSelectedVehicle: (vehicle: Vehicle | null) => void;
   history: ParkingSession[];
-  setHistory: (history: ParkingSession[]) => void;
+  setHistory: React.Dispatch<React.SetStateAction<ParkingSession[]>>;
   parkingLots: ParkingLot[];
   addParkingLot: (lot: ParkingLot) => void;
   updateParkingLot: (lot: ParkingLot) => void;
   deleteParkingLot: (id: string) => void;
+  drivers: Driver[];
+  setDrivers: React.Dispatch<React.SetStateAction<Driver[]>>;
+  globalTickets: ParkingSession[];
+  setGlobalTickets: React.Dispatch<React.SetStateAction<ParkingSession[]>>;
+  systemLogs: SystemLog[];
   addLog: (log: Omit<SystemLog, 'id' | 'timestamp'>) => void;
   demandWeights: Record<string, number>;
   setDemandWeights: (weights: Record<string, number>) => void;
@@ -32,184 +63,317 @@ interface ParkingContextType {
   bookings: Booking[];
   addBooking: (booking: Booking) => void;
   cancelBooking: (id: string) => void;
+  walletBalance: number;
+  walletTransactions: WalletTransaction[];
+  topUpWallet: (amount: number, title?: string) => void;
+  payWithWallet: (amount: number, title: string) => boolean;
+  rentalListings: RentalListing[];
+  addRentalListing: (listing: RentalListing) => void;
+  rentalBookings: RentalBooking[];
+  addRentalBooking: (booking: RentalBooking) => void;
 }
 
 const ParkingContext = createContext<ParkingContextType | undefined>(undefined);
 
 export function ParkingProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(() =>
+    safeReadJSON<User | null>(STORAGE_KEYS.USER, null)
+  );
   const [isLoading, setIsLoading] = useState(true);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [slots, setSlots] = useState<ParkingSlot[]>([]);
-  const [activeSession, setActiveSession] = useState<ParkingSession | null>(null);
-  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
-  const [history, setHistory] = useState<ParkingSession[]>([]);
-  const [parkingLots, setParkingLots] = useState<ParkingLot[]>([]);
-  const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [globalTickets, setGlobalTickets] = useState<ParkingSession[]>([]);
-  const [systemLogs, setSystemLogs] = useState<SystemLog[]>([]);
-  const [demandWeights, setDemandWeights] = useState<Record<string, number>>({});
-  const [isSurgeActive, setIsSurgeActive] = useState(false);
-  const [valetAssignments, setValetAssignments] = useState<ValetAssignment[]>([]);
-  const [bookings, setBookings] = useState<Booking[]>([]);
 
-  // Load bookings
-  useEffect(() => {
-    const savedBookings = localStorage.getItem('parking_bookings');
-    if (savedBookings) {
-      setBookings(JSON.parse(savedBookings));
+  const [vehicles, setVehicles] = useState<Vehicle[]>(() => {
+    const saved = safeReadJSON<Vehicle[] | null>(STORAGE_KEYS.VEHICLES, null);
+    if (saved && saved.length > 0) return saved;
+    safeWriteJSON(STORAGE_KEYS.VEHICLES, DEMO_VEHICLES);
+    return DEMO_VEHICLES;
+  });
+
+  const [slots, setSlots] = useState<ParkingSlot[]>(() => {
+    const saved = safeReadJSON<ParkingSlot[] | null>(STORAGE_KEYS.SLOTS, null);
+    if (saved && saved.length > 0) return saved;
+    safeWriteJSON(STORAGE_KEYS.SLOTS, DEMO_SLOTS);
+    return DEMO_SLOTS;
+  });
+
+  const [activeSession, setActiveSessionState] = useState<ParkingSession | null>(() =>
+    safeReadJSON<ParkingSession | null>(STORAGE_KEYS.ACTIVE_SESSION, null)
+  );
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+
+  const [history, setHistory] = useState<ParkingSession[]>(() => {
+    const saved = safeReadJSON<ParkingSession[] | null>(STORAGE_KEYS.HISTORY, null);
+    if (saved) return saved;
+    safeWriteJSON(STORAGE_KEYS.HISTORY, DEMO_HISTORY);
+    return DEMO_HISTORY;
+  });
+
+  const [parkingLots, setParkingLots] = useState<ParkingLot[]>(() => {
+    const saved = safeReadJSON<ParkingLot[] | null>(STORAGE_KEYS.LOTS, null);
+    if (saved && saved.length > 0) return saved;
+    safeWriteJSON(STORAGE_KEYS.LOTS, DEFAULT_LOTS);
+    return DEFAULT_LOTS;
+  });
+
+  const [drivers, setDrivers] = useState<Driver[]>(() => {
+    const saved = safeReadJSON<Driver[] | null>(STORAGE_KEYS.DRIVERS, null);
+    if (saved && saved.length > 0) return saved;
+    safeWriteJSON(STORAGE_KEYS.DRIVERS, DEFAULT_DRIVERS);
+    return DEFAULT_DRIVERS;
+  });
+
+  const [globalTickets, setGlobalTickets] = useState<ParkingSession[]>([]);
+  const [systemLogs, setSystemLogs] = useState<SystemLog[]>([
+    {
+      id: 'init-1',
+      user: 'system',
+      action: 'System nodes initialized',
+      severity: 'low',
+      timestamp: new Date().toISOString(),
+    },
+  ]);
+
+  const [demandWeights, setDemandWeights] = useState<Record<string, number>>({
+    '1': 0.85,
+    '2': 0.45,
+    '3': 0.15,
+  });
+  const [isSurgeActive, setIsSurgeActive] = useState(false);
+
+  const [valetAssignments, setValetAssignments] = useState<ValetAssignment[]>(() => {
+    const saved = safeReadJSON<ValetAssignment[] | null>(STORAGE_KEYS.VALET_ASSIGNMENTS, null);
+    if (saved) return saved;
+    safeWriteJSON(STORAGE_KEYS.VALET_ASSIGNMENTS, DEFAULT_VALET_ASSIGNMENTS);
+    return DEFAULT_VALET_ASSIGNMENTS;
+  });
+
+  const [bookings, setBookings] = useState<Booking[]>(() =>
+    safeReadJSON<Booking[]>(STORAGE_KEYS.BOOKINGS, [])
+  );
+
+  const [wallet, setWallet] = useState<StoredWalletState>(() => {
+    const saved = safeReadJSON<StoredWalletState | null>(STORAGE_KEYS.WALLET, null);
+    if (saved && typeof saved.balance === 'number') return saved;
+    safeWriteJSON(STORAGE_KEYS.WALLET, DEFAULT_WALLET);
+    return DEFAULT_WALLET;
+  });
+
+  const [rentalListings, setRentalListings] = useState<RentalListing[]>(() =>
+    safeReadJSON<RentalListing[]>(STORAGE_KEYS.RENTAL_LISTINGS, INITIAL_RENTAL_LISTINGS)
+  );
+
+  const [rentalBookings, setRentalBookings] = useState<RentalBooking[]>(() =>
+    safeReadJSON<RentalBooking[]>(STORAGE_KEYS.RENTAL_BOOKINGS, INITIAL_BOOKINGS)
+  );
+
+  const setUser = useCallback((nextUser: User | null) => {
+    setUserState(nextUser);
+    if (nextUser) {
+      safeWriteJSON(STORAGE_KEYS.USER, nextUser);
+    } else {
+      clearAuthStorage();
     }
   }, []);
 
-  const addBooking = (booking: Booking) => {
-    const updated = [...bookings, booking];
-    setBookings(updated);
-    localStorage.setItem('parking_bookings', JSON.stringify(updated));
-    addLog({ user: user?.name || 'User', action: `Scheduled booking at ${booking.location_name}`, severity: 'low' });
-  };
+  const logout = useCallback(async () => {
+    try {
+      await signOut();
+    } catch {
+      clearAuthStorage();
+    }
+    setUserState(null);
+  }, []);
 
-  const cancelBooking = (id: string) => {
-    const updated = bookings.map(b => b.id === id ? { ...b, status: 'cancelled' as const } : b);
-    setBookings(updated);
-    localStorage.setItem('parking_bookings', JSON.stringify(updated));
-    addLog({ user: user?.name || 'User', action: `Cancelled booking ${id}`, severity: 'medium' });
-  };
+  const setActiveSession = useCallback((session: ParkingSession | null) => {
+    setActiveSessionState(session);
+    if (session) {
+      safeWriteJSON(STORAGE_KEYS.ACTIVE_SESSION, session);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+    }
+  }, []);
 
-  // Add Log helper
-  const addLog = (logData: Omit<SystemLog, 'id' | 'timestamp'>) => {
+  // Persist mutable arrays safely whenever they change
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.VEHICLES, vehicles);
+  }, [vehicles]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.SLOTS, slots);
+  }, [slots]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.HISTORY, history);
+  }, [history]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.LOTS, parkingLots);
+  }, [parkingLots]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.DRIVERS, drivers);
+  }, [drivers]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.VALET_ASSIGNMENTS, valetAssignments);
+  }, [valetAssignments]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.BOOKINGS, bookings);
+  }, [bookings]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.WALLET, wallet);
+  }, [wallet]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.RENTAL_LISTINGS, rentalListings);
+  }, [rentalListings]);
+
+  useEffect(() => {
+    safeWriteJSON(STORAGE_KEYS.RENTAL_BOOKINGS, rentalBookings);
+  }, [rentalBookings]);
+
+  const addLog = useCallback((logData: Omit<SystemLog, 'id' | 'timestamp'>) => {
     const newLog: SystemLog = {
       ...logData,
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).slice(2, 11),
       timestamp: new Date().toISOString(),
     };
-    setSystemLogs(prev => [newLog, ...prev].slice(0, 100)); // Keep last 100 logs
-  };
-
-  // Load parking lots and admin data from storage
-  useEffect(() => {
-    const savedLots = localStorage.getItem('parking_lots');
-    const savedUser = localStorage.getItem('user');
-
-    if (savedLots) {
-      setParkingLots(JSON.parse(savedLots));
-    }
-
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch (e) {
-        console.error("Failed to parse saved user", e);
-      }
-    } else {
-      // Default seed data
-      const defaultLots: ParkingLot[] = [
-        { id: '1', name: "Phoenix Market City", capacity: 120, price: 40, status: "Active", address: "Viman Nagar, Pune", location: { lat: 18.5622, lng: 73.9167 } },
-        { id: '2', name: "Seasons Mall", capacity: 80, price: 30, status: "Active", address: "Magarpatta, Pune", location: { lat: 18.5197, lng: 73.9312 } },
-        { id: '3', name: "City Center", capacity: 200, price: 50, status: "Maintenance", address: "Shivaji Nagar, Pune", location: { lat: 18.5308, lng: 73.8475 } },
-      ];
-      setParkingLots(defaultLots);
-      localStorage.setItem('parking_lots', JSON.stringify(defaultLots));
-    }
-
-    // Seed Drivers
-    const savedDrivers = localStorage.getItem('drivers');
-    if (savedDrivers) {
-      setDrivers(JSON.parse(savedDrivers));
-    } else {
-      const defaultDrivers: Driver[] = [
-        { id: 'd1', name: 'Rahul Sharma', email: 'rahul@smartpark.com', phone: '9876543210', licenseNumber: 'DL-1420110012345', managedLocationId: '1', shiftHours: '09:00 - 18:00', performance: 4.8 },
-        { id: 'd2', name: 'Amit Patel', email: 'amit@smartpark.com', phone: '9876543211', licenseNumber: 'DL-1420110012346', managedLocationId: '1', shiftHours: '18:00 - 03:00', performance: 4.5 },
-        { id: 'd3', name: 'Suresh Kumar', email: 'suresh@smartpark.com', phone: '9876543212', licenseNumber: 'DL-1420110012347', managedLocationId: '2', shiftHours: '09:00 - 18:00', performance: 4.9 },
-      ];
-      setDrivers(defaultDrivers);
-      localStorage.setItem('drivers', JSON.stringify(defaultDrivers));
-    }
-
-    // Initial Demand Weights (Predictive Data)
-    setDemandWeights({
-      '1': 0.85, // Phoenix Market City - High Demand
-      '2': 0.45, // Seasons Mall - Medium Demand
-      '3': 0.15, // City Center - Low Demand
-    });
-
-    // Seed Valet Assignments
-    const savedValets = localStorage.getItem('valet_assignments');
-    if (savedValets) {
-      setValetAssignments(JSON.parse(savedValets));
-    } else {
-      const defaultValets: ValetAssignment[] = [
-        {
-          id: 'v1',
-          customer_id: 'u1',
-          customer_name: 'Amit Sharma',
-          vehicle_details: 'Honda City (MH02AB1234)',
-          type: 'park',
-          status: 'pending',
-          location: 'Phoenix Mall Entrance',
-          timestamp: new Date().toISOString()
-        },
-      ];
-      setValetAssignments(defaultValets);
-      localStorage.setItem('valet_assignments', JSON.stringify(defaultValets));
-    }
-
-    // Initial Logs
-    addLog({ user: 'system', action: 'System nodes initialized', severity: 'low' });
+    setSystemLogs((prev) => [newLog, ...prev].slice(0, 100));
   }, []);
 
-  const requestValet = (assignment: Omit<ValetAssignment, 'id' | 'status' | 'timestamp'>) => {
-    const newAssignment: ValetAssignment = {
-      ...assignment,
-      id: `v-${Math.random().toString(36).substr(2, 9)}`,
-      status: 'pending',
-      timestamp: new Date().toISOString(),
-    };
-    const updated = [newAssignment, ...valetAssignments];
-    setValetAssignments(updated);
-    localStorage.setItem('valet_assignments', JSON.stringify(updated));
-    addLog({ user: assignment.customer_name, action: `Requested valet for ${assignment.type}`, severity: 'medium' });
-  };
+  const addBooking = useCallback(
+    (booking: Booking) => {
+      setBookings((prev) => [...prev, booking]);
+      addLog({
+        user: user?.name || 'User',
+        action: `Scheduled booking at ${booking.location_name}`,
+        severity: 'low',
+      });
+    },
+    [addLog, user?.name]
+  );
 
-  const registerDriver = (driver: Driver) => {
-    const updated = [...drivers, driver];
-    setDrivers(updated);
-    localStorage.setItem('drivers', JSON.stringify(updated));
-  };
+  const cancelBooking = useCallback(
+    (id: string) => {
+      setBookings((prev) =>
+        prev.map((b) => (b.id === id ? { ...b, status: 'cancelled' as const } : b))
+      );
+      addLog({
+        user: user?.name || 'User',
+        action: `Cancelled booking ${id}`,
+        severity: 'medium',
+      });
+    },
+    [addLog, user?.name]
+  );
 
-  const updateValetStatus = (id: string, status: ValetStatus, driverId?: string, slotId?: string, slotName?: string) => {
-    const updated = valetAssignments.map(a =>
-      a.id === id ? {
-        ...a,
-        status,
-        driver_id: driverId || a.driver_id,
-        slot_id: slotId || a.slot_id,
-        slot_name: slotName || a.slot_name
-      } : a
-    );
-    setValetAssignments(updated);
-    localStorage.setItem('valet_assignments', JSON.stringify(updated));
-    addLog({ user: driverId || 'system', action: `Valet ${id} updated to ${status}`, severity: 'low' });
-  };
+  const requestValet = useCallback(
+    (assignment: Omit<ValetAssignment, 'id' | 'status' | 'timestamp'>) => {
+      const newAssignment: ValetAssignment = {
+        ...assignment,
+        id: `v-${Math.random().toString(36).slice(2, 11)}`,
+        status: 'pending',
+        timestamp: new Date().toISOString(),
+      };
+      setValetAssignments((prev) => [newAssignment, ...prev]);
+      addLog({
+        user: assignment.customer_name,
+        action: `Requested valet for ${assignment.type}`,
+        severity: 'medium',
+      });
+    },
+    [addLog]
+  );
 
-  const addParkingLot = (lot: ParkingLot) => {
-    const updated = [...parkingLots, lot];
-    setParkingLots(updated);
-    localStorage.setItem('parking_lots', JSON.stringify(updated));
-  };
+  const registerDriver = useCallback((driver: Driver) => {
+    setDrivers((prev) => [...prev, driver]);
+  }, []);
 
-  const updateParkingLot = (lot: ParkingLot) => {
-    const updated = parkingLots.map(l => l.id === lot.id ? lot : l);
-    setParkingLots(updated);
-    localStorage.setItem('parking_lots', JSON.stringify(updated));
-  };
+  const updateValetStatus = useCallback(
+    (id: string, status: ValetStatus, driverId?: string, slotId?: string, slotName?: string) => {
+      setValetAssignments((prev) =>
+        prev.map((a) =>
+          a.id === id
+            ? {
+                ...a,
+                status,
+                driver_id: driverId || a.driver_id,
+                slot_id: slotId || a.slot_id,
+                slot_name: slotName || a.slot_name,
+              }
+            : a
+        )
+      );
+      addLog({
+        user: driverId || 'system',
+        action: `Valet ${id} updated to ${status}`,
+        severity: 'low',
+      });
+    },
+    [addLog]
+  );
 
-  const deleteParkingLot = (id: string) => {
-    const updated = parkingLots.filter(l => l.id !== id);
-    setParkingLots(updated);
-    localStorage.setItem('parking_lots', JSON.stringify(updated));
-  };
+  const addParkingLot = useCallback((lot: ParkingLot) => {
+    setParkingLots((prev) => [...prev, lot]);
+  }, []);
 
-  // Check for existing session on mount and listen for auth changes
+  const updateParkingLot = useCallback((lot: ParkingLot) => {
+    setParkingLots((prev) => prev.map((l) => (l.id === lot.id ? lot : l)));
+  }, []);
+
+  const deleteParkingLot = useCallback((id: string) => {
+    setParkingLots((prev) => prev.filter((l) => l.id !== id));
+  }, []);
+
+  const topUpWallet = useCallback((amount: number, title = 'Wallet Top-up') => {
+    if (amount <= 0) return;
+    setWallet((prev) => ({
+      balance: Math.round((prev.balance + amount) * 100) / 100,
+      transactions: [
+        {
+          id: `wt-${Date.now()}`,
+          title,
+          amount,
+          type: 'credit',
+          date: new Date().toISOString(),
+        },
+        ...prev.transactions,
+      ],
+    }));
+  }, []);
+
+  const payWithWallet = useCallback((amount: number, title: string): boolean => {
+    let paid = false;
+    setWallet((prev) => {
+      if (prev.balance < amount) return prev;
+      paid = true;
+      return {
+        balance: Math.round((prev.balance - amount) * 100) / 100,
+        transactions: [
+          {
+            id: `wt-${Date.now()}`,
+            title,
+            amount,
+            type: 'debit',
+            date: new Date().toISOString(),
+          },
+          ...prev.transactions,
+        ],
+      };
+    });
+    return paid;
+  }, []);
+
+  const addRentalListing = useCallback((listing: RentalListing) => {
+    setRentalListings((prev) => [listing, ...prev]);
+  }, []);
+
+  const addRentalBooking = useCallback((booking: RentalBooking) => {
+    setRentalBookings((prev) => [booking, ...prev]);
+  }, []);
+
+  // Synchronize Supabase session on mount & auth state changes without wiping local demo/driver/admin sessions on INITIAL_SESSION
   useEffect(() => {
     let mounted = true;
 
@@ -217,24 +381,28 @@ export function ParkingProvider({ children }: { children: ReactNode }) {
       try {
         const currentUser = await getCurrentUser();
         if (mounted && currentUser) {
-          setUser(currentUser);
+          setUserState(currentUser);
+          safeWriteJSON(STORAGE_KEYS.USER, currentUser);
         }
       } catch (error) {
-        console.error("Error loading user session:", error);
+        console.error('Error loading user session:', error);
       } finally {
         if (mounted) setIsLoading(false);
       }
     };
 
-    initAuth();
+    void initAuth();
 
-    // Listen for auth state changes
-    const { data: authListener } = onAuthStateChange((authUser) => {
-      if (mounted) {
-        setUser(authUser);
-        // If auth state changes (e.g. login/logout), we are definitely done loading
-        setIsLoading(false);
+    const { data: authListener } = onAuthStateChange((authUser, event) => {
+      if (!mounted) return;
+      if (authUser) {
+        setUserState(authUser);
+        safeWriteJSON(STORAGE_KEYS.USER, authUser);
+      } else if (event === 'SIGNED_OUT') {
+        clearAuthStorage();
+        setUserState(null);
       }
+      setIsLoading(false);
     });
 
     return () => {
@@ -248,6 +416,7 @@ export function ParkingProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         setUser,
+        logout,
         isLoading,
         vehicles,
         setVehicles,
@@ -280,6 +449,14 @@ export function ParkingProvider({ children }: { children: ReactNode }) {
         bookings,
         addBooking,
         cancelBooking,
+        walletBalance: wallet.balance,
+        walletTransactions: wallet.transactions,
+        topUpWallet,
+        payWithWallet,
+        rentalListings,
+        addRentalListing,
+        rentalBookings,
+        addRentalBooking,
       }}
     >
       {children}

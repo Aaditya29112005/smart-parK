@@ -1,25 +1,25 @@
-import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Phone, Car, Hash, Smartphone } from 'lucide-react';
+import { ArrowLeft, User, Car, Bike, Truck, Hash, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
 import { useParking } from '@/contexts/ParkingContext';
 import { useToast } from '@/hooks/use-toast';
-import { Vehicle } from '@/types/parking';
+import { Vehicle, VehicleType } from '@/types/parking';
 import { cn } from '@/lib/utils';
 
 const CAR_BRANDS = ['Tesla', 'BMW', 'Mercedes', 'Toyota', 'Honda', 'Hyundai', 'Tata', 'Mahindra'];
 const CAR_MODELS: Record<string, string[]> = {
-  'Tesla': ['Model 3', 'Model S', 'Model X', 'Model Y'],
-  'BMW': ['X5', 'M3', 'Series 7', 'i4'],
-  'Mercedes': ['C-Class', 'E-Class', 'S-Class', 'G-Wagon'],
-  'Toyota': ['Camry', 'Fortuner', 'Innova', 'Glanza'],
-  'Honda': ['City', 'Civic', 'Elevate', 'Amaze'],
-  'Hyundai': ['Creta', 'Verna', 'Ioniq 5', 'Venue'],
-  'Tata': ['Nexon', 'Harrier', 'Safari', 'Punch'],
-  'Mahindra': ['XUV700', 'Scorpio-N', 'Thar', 'XUV300']
+  Tesla: ['Model 3', 'Model S', 'Model X', 'Model Y'],
+  BMW: ['X5', 'M3', 'Series 7', 'i4'],
+  Mercedes: ['C-Class', 'E-Class', 'S-Class', 'G-Wagon'],
+  Toyota: ['Camry', 'Fortuner', 'Innova', 'Glanza'],
+  Honda: ['City', 'Civic', 'Elevate', 'Amaze'],
+  Hyundai: ['Creta', 'Verna', 'Ioniq 5', 'Venue'],
+  Tata: ['Nexon', 'Harrier', 'Safari', 'Punch'],
+  Mahindra: ['XUV700', 'Scorpio-N', 'Thar', 'XUV300'],
 };
 
 export default function AddVehiclePage() {
@@ -28,7 +28,7 @@ export default function AddVehiclePage() {
   const { toast } = useToast();
   const { vehicles, setVehicles, setSelectedVehicle, user } = useParking();
 
-  // Form State
+  const [vehicleType, setVehicleType] = useState<VehicleType>('car');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [vehicleNumber, setVehicleNumber] = useState('');
@@ -36,6 +36,15 @@ export default function AddVehiclePage() {
   const [model, setModel] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const submitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (submitTimerRef.current !== null) {
+        window.clearTimeout(submitTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const state = location.state as { scannedData?: { number: string } };
@@ -47,26 +56,27 @@ export default function AddVehiclePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
 
     const formattedNumber = vehicleNumber.toUpperCase().replace(/\s+/g, ' ').trim();
 
     if (vehicles.some((v) => v.number === formattedNumber)) {
       toast({
-        title: 'Vehicle already exists',
-        description: 'This vehicle number is already registered',
+        title: 'Vehicle already registered',
+        description: 'This vehicle number is already in your fleet.',
         variant: 'destructive',
       });
       setIsLoading(false);
       return;
     }
 
-    setTimeout(() => {
+    submitTimerRef.current = window.setTimeout(() => {
       const newVehicle: Vehicle = {
         id: `vehicle_${Date.now()}`,
         user_id: user?.id || 'demo',
         number: formattedNumber,
-        type: 'car',
+        type: vehicleType,
         first_name: firstName,
         last_name: lastName,
         brand: brand,
@@ -75,226 +85,247 @@ export default function AddVehiclePage() {
         created_at: new Date().toISOString(),
       };
 
-      const updatedVehicles = [...vehicles, newVehicle];
-      setVehicles(updatedVehicles);
-      localStorage.setItem('parking_vehicles', JSON.stringify(updatedVehicles));
+      setVehicles((prev) => [...prev, newVehicle]);
 
       toast({
-        title: 'Vehicle Registered!',
-        description: `${brand || 'Vehicle'} (${formattedNumber}) is ready.`,
+        title: 'Vehicle Added',
+        description: `${brand || 'Vehicle'} (${formattedNumber}) is ready for booking.`,
       });
 
       setIsLoading(false);
 
-      const state = location.state as { location?: any; returnToBooking?: boolean };
+      const state = location.state as { location?: unknown; returnToBooking?: boolean; preselectedSlotId?: string };
       if (state?.returnToBooking) {
         setSelectedVehicle(newVehicle);
-        navigate('/slots', { state: { location: state.location } });
+        navigate('/slots', { state: { location: state.location, preselectedSlotId: state.preselectedSlotId } });
       } else {
         navigate('/home');
       }
-    }, 800);
+    }, 450);
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FE] flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <div className="bg-[#4F46E5] text-white px-6 pt-12 pb-8 rounded-b-[40px] shadow-lg relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl" />
-
-        <div className="flex items-center gap-4 relative z-10">
-          <button
+      <div className="gradient-hero text-white px-4 sm:px-6 pt-8 pb-10">
+        <div className="max-w-xl mx-auto">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Go back"
             onClick={() => navigate(-1)}
-            className="p-2 hover:bg-white/10 rounded-full transition-colors"
+            className="text-white hover:bg-white/15 hover:text-white mb-3"
           >
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <h1 className="text-xl font-bold tracking-tight">Register Vehicle</h1>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <h1 className="text-2xl font-extrabold tracking-tight">Add Vehicle</h1>
+          <p className="mt-1 text-white/80 text-sm">
+            Save your vehicle details for faster gate check-in and slot matching.
+          </p>
         </div>
-
-        <p className="mt-4 text-white/80 text-sm font-medium relative z-10">
-          Add your vehicle details for quick parking
-        </p>
       </div>
 
       {/* Form */}
-      <div className="flex-1 px-6 -mt-6 pb-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-[32px] p-6 shadow-sm space-y-6"
-        >
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
-              {/* First Name */}
+      <div className="flex-1 max-w-xl w-full mx-auto px-4 -mt-5 pb-12">
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <Card className="rounded-3xl p-6 shadow-card border-border">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Vehicle Type Selector */}
               <div className="space-y-2">
-                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">First Name</label>
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                    <User className="w-4 h-4" />
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                  Vehicle Type
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'car' as VehicleType, label: 'Car (₹40/hr)', icon: Car },
+                    { id: 'bike' as VehicleType, label: 'Bike (₹20/hr)', icon: Bike },
+                    { id: 'truck' as VehicleType, label: 'SUV / Van (₹60/hr)', icon: Truck },
+                  ].map((type) => (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => setVehicleType(type.id)}
+                      className={cn(
+                        "p-3 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all",
+                        vehicleType === type.id
+                          ? "bg-primary/10 border-primary text-primary font-bold"
+                          : "bg-card border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <type.icon className="w-5 h-5" aria-hidden="true" />
+                      <span className="text-xs leading-tight">{type.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Owner Name */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="veh-first-name" className="text-xs font-semibold text-foreground">
+                    First Name
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="veh-first-name"
+                      autoComplete="given-name"
+                      placeholder="Aaditya"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="pl-10 h-11 rounded-xl"
+                      required
+                    />
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="veh-last-name" className="text-xs font-semibold text-foreground">
+                    Last Name
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="veh-last-name"
+                      autoComplete="family-name"
+                      placeholder="Sharma"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="pl-10 h-11 rounded-xl"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Number Plate */}
+              <div className="space-y-1.5">
+                <label htmlFor="veh-plate" className="text-xs font-semibold text-foreground">
+                  License Plate Number
+                </label>
+                <div className="relative">
+                  <Hash className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input
-                    placeholder="John"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="pl-11 h-12 bg-gray-50/50 border-gray-100 rounded-2xl focus-visible:ring-primary/20"
+                    id="veh-plate"
+                    placeholder="MH 12 AB 1234"
+                    value={vehicleNumber}
+                    onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+                    className="pl-10 h-11 rounded-xl font-bold tracking-wider uppercase"
                     required
                   />
                 </div>
               </div>
 
-              {/* Last Name */}
+              {/* Brand */}
               <div className="space-y-2">
-                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Last Name</label>
+                <label htmlFor="veh-brand" className="text-xs font-semibold text-foreground">
+                  Make / Brand
+                </label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                    <User className="w-4 h-4" />
-                  </div>
+                  <Car className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input
-                    placeholder="Doe"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className="pl-11 h-12 bg-gray-50/50 border-gray-100 rounded-2xl focus-visible:ring-primary/20"
+                    id="veh-brand"
+                    placeholder="Type or pick below"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    className="pl-10 h-11 rounded-xl"
+                    required
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {CAR_BRANDS.map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      onClick={() => setBrand(b)}
+                      className={cn(
+                        "px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                        brand === b
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                      )}
+                    >
+                      {b}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Model */}
+              <div className="space-y-2">
+                <label htmlFor="veh-model" className="text-xs font-semibold text-foreground">
+                  Model
+                </label>
+                <div className="relative">
+                  <Car className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    id="veh-model"
+                    placeholder="Type or pick below"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    className="pl-10 h-11 rounded-xl"
+                    required
+                  />
+                </div>
+                <AnimatePresence>
+                  {brand && CAR_MODELS[brand] && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="flex flex-wrap gap-1.5 overflow-hidden"
+                    >
+                      {CAR_MODELS[brand].map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setModel(m)}
+                          className={cn(
+                            "px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                            model === m
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                          )}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Mobile */}
+              <div className="space-y-1.5">
+                <label htmlFor="veh-phone" className="text-xs font-semibold text-foreground">
+                  Mobile Number
+                </label>
+                <div className="relative">
+                  <Smartphone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    id="veh-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="+91 98765 43210"
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value)}
+                    className="pl-10 h-11 rounded-xl"
                     required
                   />
                 </div>
               </div>
-            </div>
 
-            {/* Car Number Plate */}
-            <div className="space-y-2">
-              <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Number Plate</label>
-              <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                  <Hash className="w-4 h-4" />
-                </div>
-                <Input
-                  placeholder="MH 12 AB 1234"
-                  value={vehicleNumber}
-                  onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
-                  className="pl-11 h-12 bg-gray-50/50 border-gray-100 rounded-2xl font-bold tracking-widest uppercase"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Car Brand - FLEXIBLE INPUT */}
-            <div className="space-y-3">
-              <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Car Brand</label>
-              <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                  <Car className="w-4 h-4" />
-                </div>
-                <Input
-                  placeholder="Type or select brand"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  className="pl-11 h-12 bg-gray-50/50 border-gray-100 rounded-2xl"
-                  required
-                />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {CAR_BRANDS.map(b => (
-                  <button
-                    key={b}
-                    type="button"
-                    onClick={() => setBrand(b)}
-                    className={cn(
-                      "px-3 py-1.5 rounded-full text-[10px] font-bold transition-all border uppercase tracking-wider",
-                      brand === b
-                        ? "bg-primary text-white border-primary shadow-sm"
-                        : "bg-white text-gray-500 border-gray-100 hover:border-primary/30"
-                    )}
-                  >
-                    {b}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Car Model - FLEXIBLE INPUT */}
-            <div className="space-y-3">
-              <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Car Model</label>
-              <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                  <Car className="w-4 h-4" />
-                </div>
-                <Input
-                  placeholder="Type or select model"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  className="pl-11 h-12 bg-gray-50/50 border-gray-100 rounded-2xl"
-                  required
-                />
-              </div>
-              <AnimatePresence>
-                {brand && CAR_MODELS[brand] && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="flex flex-wrap gap-2 overflow-hidden"
-                  >
-                    {CAR_MODELS[brand].map(m => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setModel(m)}
-                        className={cn(
-                          "px-3 py-1.5 rounded-full text-[10px] font-bold transition-all border uppercase tracking-wider",
-                          model === m
-                            ? "bg-amber-500 text-white border-amber-500 shadow-sm"
-                            : "bg-white text-gray-400 border-gray-100 hover:border-amber-500/30"
-                        )}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Mobile Number */}
-            <div className="space-y-2">
-              <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Mobile Number</label>
-              <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                  <Smartphone className="w-4 h-4" />
-                </div>
-                <Input
-                  type="tel"
-                  placeholder="+91 XXXXX XXXXX"
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                  className="pl-11 h-12 bg-gray-50/50 border-gray-100 rounded-2xl"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Info Card */}
-            <div className="bg-[#EFF4FF] p-4 rounded-2xl flex gap-3 items-start border border-[#D9E6FF]">
-              <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-primary shadow-sm flex-shrink-0">
-                <Car className="w-5 h-5" />
-              </div>
-              <p className="text-[10px] text-[#1E3A8A] font-bold leading-relaxed uppercase tracking-wider mt-1">
-                Your vehicle will be automatically detected when you scan a QR code
-              </p>
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full h-14 rounded-2xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-primary/20 transition-all active:scale-[0.98]"
-              disabled={isLoading}
-            >
-              {isLoading ? "Synchronizing..." : "Initialize Registration"}
-            </Button>
-          </form>
+              <Button
+                type="submit"
+                className="w-full h-12 rounded-xl font-bold text-sm"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Saving Vehicle...' : 'Save Vehicle'}
+              </Button>
+            </form>
+          </Card>
         </motion.div>
       </div>
-
-      <div className="h-4" />
     </div>
   );
 }

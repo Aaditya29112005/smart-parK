@@ -37,7 +37,7 @@ export function FeedbackDialog({ onClose, onSubmit }: FeedbackDialogProps) {
     };
 
     return (
-        <Card className="w-full max-w-sm mx-auto overflow-hidden bg-white rounded-[2rem] border-0 shadow-2xl">
+        <Card className="w-full max-w-sm mx-auto overflow-hidden bg-card text-card-foreground rounded-[2rem] border border-border shadow-2xl">
             <div className="p-8 text-center">
                 <AnimatePresence mode="wait">
                     {!isSubmitted ? (

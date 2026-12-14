@@ -24,30 +24,33 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function DriverDashboard() {
     const { toast } = useToast();
-    const { valetAssignments, updateValetStatus, user, setUser } = useParking();
+    const { valetAssignments, updateValetStatus, user, logout } = useParking();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<'assignments' | 'history'>('assignments');
 
     // Driver Status & Interactive Operations (Module 6)
     const [driverStatus, setDriverStatus] = useState<'active' | 'inactive' | 'busy' | 'offline'>('active');
     const [jobStep, setJobStep] = useState<'none' | 'accepted' | 'navigating' | 'pickup' | 'parking' | 'parked' | 'returning' | 'completed'>('none');
-    
-    // Automatically match pending jobs to local simulator step if none is active
+    const [activeJobId, setActiveJobId] = useState<string | null>(null);
+
+    const driverId = user?.id || 'd1';
     const pendingJob = valetAssignments.find(a => a.status === 'pending');
-    
+
     const handleAcceptJob = (id: string) => {
-        updateValetStatus(id, 'accepted', 'd1');
+        updateValetStatus(id, 'accepted', driverId);
+        setActiveJobId(id);
         setJobStep('accepted');
         toast({ title: "Job Accepted", description: "Navigate to pickup point." });
     };
 
-    const myCurrentJob = valetAssignments.find(a => a.driver_id === 'd1' && ['accepted', 'in-progress'].includes(a.status)) || (jobStep !== 'none' ? pendingJob : null);
-    const completedJobs = valetAssignments.filter(a => a.driver_id === 'd1' && a.status === 'completed');
+    const myCurrentJob =
+        valetAssignments.find(a => a.id === activeJobId) ||
+        valetAssignments.find(a => a.driver_id === driverId && ['accepted', 'in-progress', 'parked'].includes(a.status));
+    const completedJobs = valetAssignments.filter(a => a.driver_id === driverId && a.status === 'completed');
 
-    const handleLogout = () => {
-        localStorage.removeItem('user');
-        setUser(null);
-        navigate('/');
+    const handleLogout = async () => {
+        await logout();
+        navigate('/driver/auth');
     };
 
     // Color definitions for status
@@ -70,7 +73,7 @@ export default function DriverDashboard() {
                         <p className="text-white/60 text-xs font-bold uppercase tracking-widest mb-1">Elite Valet Service</p>
                         <h1 className="text-3xl font-black text-white leading-tight">
                             Awaiting Orders, <br />
-                            {user?.email.split('@')[0] || "Rajesh"}
+                            {user?.name || user?.email?.split('@')[0] || "Rajesh"}
                         </h1>
                     </div>
                     <div className="flex gap-2">
@@ -195,7 +198,7 @@ export default function DriverDashboard() {
                         {jobStep !== 'none' && <Badge variant="outline" className="border-none text-[10px] font-bold text-primary animate-pulse">LIVE TRACKING</Badge>}
                     </div>
 
-                    {jobStep !== 'none' && pendingJob ? (
+                    {jobStep !== 'none' && myCurrentJob ? (
                         <Card className="p-6 border-none shadow-2xl bg-white border-l-4 border-l-emerald-500">
                             <div className="flex items-center justify-between mb-6">
                                 <div className="flex items-center gap-3">
@@ -209,7 +212,7 @@ export default function DriverDashboard() {
                                             {jobStep === 'navigating' && 'Navigating to Client'}
                                             {jobStep === 'pickup' && 'Client Handover / Receiving Keys'}
                                             {jobStep === 'parking' && 'Corridor Routing / Parking Vehicle'}
-                                            {jobStep === 'parked' && 'Spot Secured (B-102)'}
+                                            {jobStep === 'parked' && `Spot Secured (${myCurrentJob.slot_name || 'B-102'})`}
                                             {jobStep === 'returning' && 'Retrieval Request / Returning keys'}
                                             {jobStep === 'completed' && 'Operation Completed'}
                                         </p>
@@ -220,15 +223,15 @@ export default function DriverDashboard() {
                             <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 text-xs font-bold space-y-2">
                                 <div className="flex justify-between border-b pb-2">
                                     <span className="text-slate-400 uppercase">Customer</span>
-                                    <span>{pendingJob.customer_name}</span>
+                                    <span>{myCurrentJob.customer_name}</span>
                                 </div>
                                 <div className="flex justify-between border-b pb-2">
                                     <span className="text-slate-400 uppercase">Vehicle</span>
-                                    <span>{pendingJob.vehicle_details}</span>
+                                    <span>{myCurrentJob.vehicle_details}</span>
                                 </div>
                                 <div className="flex justify-between">
                                     <span className="text-slate-400 uppercase">Point Location</span>
-                                    <span>{pendingJob.location}</span>
+                                    <span>{myCurrentJob.location}</span>
                                 </div>
                             </div>
 
@@ -236,7 +239,11 @@ export default function DriverDashboard() {
                                 {jobStep === 'accepted' && (
                                     <Button
                                         className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl shadow-lg font-black uppercase"
-                                        onClick={() => { setJobStep('navigating'); toast({ title: "Live GPS active", description: "Mapping route to mall lobby..." }); }}
+                                        onClick={() => {
+                                            setJobStep('navigating');
+                                            updateValetStatus(myCurrentJob.id, 'in-progress', driverId);
+                                            toast({ title: "Live GPS active", description: "Mapping route to mall lobby..." });
+                                        }}
                                     >
                                         Start Navigation
                                     </Button>
@@ -252,7 +259,7 @@ export default function DriverDashboard() {
                                 {jobStep === 'pickup' && (
                                     <Button
                                         className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl shadow-lg font-black uppercase"
-                                        onClick={() => { setJobStep('parking'); toast({ title: "Securing Vehicle", description: "Drive safely to Basement level 2 slot B-102." }); }}
+                                        onClick={() => { setJobStep('parking'); toast({ title: "Securing Vehicle", description: `Drive safely to slot ${myCurrentJob.slot_name || 'B-102'}.` }); }}
                                     >
                                         Confirm Keys Received & Start Parking
                                     </Button>
@@ -260,9 +267,13 @@ export default function DriverDashboard() {
                                 {jobStep === 'parking' && (
                                     <Button
                                         className="w-full h-14 bg-primary text-white hover:bg-primary/95 rounded-2xl shadow-lg font-black uppercase"
-                                        onClick={() => { setJobStep('parked'); toast({ title: "Spot Secured", description: "Vehicle parked at B-102." }); }}
+                                        onClick={() => {
+                                            setJobStep('parked');
+                                            updateValetStatus(myCurrentJob.id, 'parked', driverId, myCurrentJob.slot_id || 'slot-123', myCurrentJob.slot_name || 'B-102');
+                                            toast({ title: "Spot Secured", description: `Vehicle parked at ${myCurrentJob.slot_name || 'B-102'}.` });
+                                        }}
                                     >
-                                        Confirm Slot Secured (B-102)
+                                        Confirm Slot Secured ({myCurrentJob.slot_name || 'B-102'})
                                     </Button>
                                 )}
                                 {jobStep === 'parked' && (
@@ -281,7 +292,10 @@ export default function DriverDashboard() {
                                 {jobStep === 'returning' && (
                                     <Button
                                         className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl shadow-lg font-black uppercase"
-                                        onClick={() => { setJobStep('completed'); updateValetStatus(pendingJob.id, 'completed', 'd1', 'slot-123', 'B-102'); }}
+                                        onClick={() => {
+                                            setJobStep('completed');
+                                            updateValetStatus(myCurrentJob.id, 'completed', driverId, myCurrentJob.slot_id || 'slot-123', myCurrentJob.slot_name || 'B-102');
+                                        }}
                                     >
                                         Handover Keys (Complete Order)
                                     </Button>
@@ -301,7 +315,10 @@ export default function DriverDashboard() {
                                         </div>
                                         <Button
                                             className="w-full h-12 bg-slate-900 text-white rounded-2xl font-bold"
-                                            onClick={() => { setJobStep('none'); }}
+                                            onClick={() => {
+                                                setJobStep('none');
+                                                setActiveJobId(null);
+                                            }}
                                         >
                                             Return to Console
                                         </Button>
@@ -340,7 +357,11 @@ export default function DriverDashboard() {
                             </div>
                         </div>
                     ))}
-                    <Button variant="ghost" className="w-full text-primary font-black uppercase text-xs tracking-widest py-6">
+                    <Button
+                        variant="ghost"
+                        onClick={() => setActiveTab('history')}
+                        className="w-full text-primary font-black uppercase text-xs tracking-widest py-6"
+                    >
                         View Full Logs <ChevronRight className="w-4 h-4 ml-1" />
                     </Button>
                 </div>
@@ -348,19 +369,36 @@ export default function DriverDashboard() {
 
             {/* Futuristic Bottom Navigation */}
             <div className="fixed bottom-0 left-0 right-0 h-24 bg-white/80 backdrop-blur-2xl border-t border-white/20 px-10 flex justify-between items-center z-50 rounded-t-[40px] shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
-                <button className="flex flex-col items-center gap-1.5 group">
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('assignments')}
+                    className={`flex flex-col items-center gap-1.5 group transition-opacity ${activeTab === 'assignments' ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`}
+                >
                     <div className="p-1 rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20">
                         <Navigation className="w-6 h-6 text-primary" />
                     </div>
                     <span className="text-[10px] font-black uppercase text-primary tracking-tighter">Mission</span>
                 </button>
-                <button className="flex flex-col items-center gap-1.5 group opacity-40 hover:opacity-100 transition-opacity">
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('history')}
+                    className={`flex flex-col items-center gap-1.5 group transition-opacity ${activeTab === 'history' ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`}
+                >
                     <div className="p-1 rounded-lg transition-colors">
                         <ArrowRightLeft className="w-6 h-6 text-slate-600" />
                     </div>
                     <span className="text-[10px] font-black uppercase text-slate-600 tracking-tighter">Ledger</span>
                 </button>
-                <button className="flex flex-col items-center gap-1.5 group opacity-40 hover:opacity-100 transition-opacity">
+                <button
+                    type="button"
+                    onClick={() =>
+                        toast({
+                            title: user?.name || 'Valet Profile',
+                            description: `${completedJobs.length} completed shift mission(s) • Status: ${driverStatus.toUpperCase()}`,
+                        })
+                    }
+                    className="flex flex-col items-center gap-1.5 group opacity-40 hover:opacity-100 transition-opacity"
+                >
                     <div className="p-1 rounded-lg transition-colors">
                         <User className="w-6 h-6 text-slate-600" />
                     </div>

@@ -6,8 +6,8 @@ import { Card } from '@/components/ui/card';
 import { Loader2, CreditCard, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-// Initialize Stripe with the key from env
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
+const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = stripeKey ? loadStripe(stripeKey) : null;
 
 interface PaymentProps {
     amount: number;

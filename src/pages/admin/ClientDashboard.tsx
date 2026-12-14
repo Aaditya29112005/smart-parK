@@ -42,7 +42,7 @@ import {
 export default function ClientDashboard() {
     const navigate = useNavigate();
     const { toast } = useToast();
-    const { parkingLots, updateParkingLot } = useParking();
+    const { parkingLots, updateParkingLot, logout } = useParking();
     const [activeTab, setActiveTab] = useState('overview');
 
     // State for manager management
@@ -55,10 +55,10 @@ export default function ClientDashboard() {
     const [newManagerLocation, setNewManagerLocation] = useState('Phoenix Market City');
 
     // Pricing rates local edit state
-    const [selectedLotId, setSelectedLotId] = useState('loc-1');
+    const [selectedLotId, setSelectedLotId] = useState(parkingLots[0]?.id || '1');
     const selectedLot = parkingLots.find(l => l.id === selectedLotId) || parkingLots[0];
-    const [editHourly, setEditHourly] = useState(selectedLot?.pricing?.hourly || 40);
-    const [editDaily, setEditDaily] = useState(selectedLot?.pricing?.daily || 300);
+    const [editHourly, setEditHourly] = useState(selectedLot?.price ?? 40);
+    const [editDaily, setEditDaily] = useState(selectedLot?.dailyPrice ?? 300);
 
     // Payout simulator states
     const [withdrawalAmount, setWithdrawalAmount] = useState('15000');
@@ -81,20 +81,16 @@ export default function ClientDashboard() {
 
     const handleUpdatePricing = () => {
         if (!selectedLot) return;
-        const updated = {
+        updateParkingLot({
             ...selectedLot,
-            pricing: {
-                ...selectedLot.pricing,
-                hourly: editHourly,
-                daily: editDaily
-            }
-        };
-        updateParkingLot(updated as any);
+            price: Number.isFinite(editHourly) ? editHourly : selectedLot.price,
+            dailyPrice: Number.isFinite(editDaily) ? editDaily : 300,
+        });
         toast({ title: "Pricing Updated", description: `Rates for ${selectedLot.name} adjusted successfully.` });
     };
 
-    const handleLogout = () => {
-        localStorage.removeItem('is_client');
+    const handleLogout = async () => {
+        await logout();
         toast({ title: "Client Logout", description: "Successfully logged out of business hub." });
         navigate('/admin/login');
     };
@@ -324,8 +320,8 @@ export default function ClientDashboard() {
                                             key={l.id}
                                             onClick={() => {
                                                 setSelectedLotId(l.id);
-                                                setEditHourly(l.pricing?.hourly || l.price || 30);
-                                                setEditDaily(l.pricing?.daily || 200);
+                                                setEditHourly(l.price || 30);
+                                                setEditDaily(l.dailyPrice || 250);
                                             }}
                                             className={`p-5 rounded-2xl border transition-all cursor-pointer ${
                                                 selectedLotId === l.id
@@ -336,8 +332,8 @@ export default function ClientDashboard() {
                                             <h4 className="font-bold text-sm text-foreground">{l.name}</h4>
                                             <p className="text-xs text-muted-foreground mb-3">{l.address}</p>
                                             <div className="flex gap-4 text-xs font-black text-indigo-600">
-                                                <span>Hourly: ₹{l.pricing?.hourly || l.price || 30}</span>
-                                                <span>Daily: ₹{l.pricing?.daily || 250}</span>
+                                                <span>Hourly: ₹{l.price || 30}</span>
+                                                <span>Daily: ₹{l.dailyPrice || 250}</span>
                                             </div>
                                         </div>
                                     ))}

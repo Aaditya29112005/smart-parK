@@ -1,62 +1,98 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, Car, ArrowRight, Loader2, User, Sparkles, Shield } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Mail,
+  Lock,
+  ArrowRight,
+  Loader2,
+  User,
+  Shield,
+  Building2,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  ArrowLeft,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useParking } from '@/contexts/ParkingContext';
-import { signIn, signUp } from '@/services/authService';
-import { useMotionValue, useSpring } from 'framer-motion';
-
-// --- Sophisticated UI Utility Components ---
-
-const Noise = () => (
-  <div className="absolute inset-0 w-full h-full opacity-[0.03] pointer-events-none mix-blend-overlay z-50"
-    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }} />
-);
-
-const Magnetic = ({ children }: { children: React.ReactNode }) => {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const springConfig = { stiffness: 150, damping: 15, mass: 0.1 };
-  const mouseX = useSpring(x, springConfig);
-  const mouseY = useSpring(y, springConfig);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    const { clientX, clientY, currentTarget } = e;
-    const { left, top, width, height } = currentTarget.getBoundingClientRect();
-    const centerX = left + width / 2;
-    const centerY = top + height / 2;
-    x.set(clientX - centerX);
-    y.set(clientY - centerY);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  return (
-    <motion.div
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{ x: mouseX, y: mouseY }}
-    >
-      {children}
-    </motion.div>
-  );
-};
+import { signIn, signUp, signInWithGoogle } from '@/services/authService';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { BrandLogo } from '@/components/BrandLogo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export default function AuthPage() {
+  const [searchParams] = useSearchParams();
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => searchParams.get('email') || '');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [googleSetupMessage, setGoogleSetupMessage] = useState<string | null>(null);
+
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { setUser } = useParking();
+  const { user, setUser } = useParking();
+
+  const rawRedirect = searchParams.get('redirect');
+  const safeRedirect =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : '/home';
+
+  useEffect(() => {
+    if (user) {
+      const pendingRedirect = sessionStorage.getItem('post_auth_redirect');
+      sessionStorage.removeItem('post_auth_redirect');
+      const target =
+        pendingRedirect && pendingRedirect.startsWith('/') && !pendingRedirect.startsWith('//')
+          ? pendingRedirect
+          : safeRedirect;
+      navigate(target, { replace: true });
+    }
+  }, [user, navigate, safeRedirect]);
+
+  const handleGoogleSignIn = async () => {
+    setIsGoogleLoading(true);
+    setGoogleSetupMessage(null);
+    sessionStorage.setItem('post_auth_redirect', safeRedirect);
+    try {
+      await signInWithGoogle('/auth');
+    } catch (error) {
+      sessionStorage.removeItem('post_auth_redirect');
+      setIsGoogleLoading(false);
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Make sure Google OAuth is enabled in your Supabase Auth settings.';
+      setGoogleSetupMessage(message);
+      toast({
+        title: 'Google sign-in not enabled yet',
+        description: message,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleDemoUserLogin = () => {
+    const demoUser = {
+      id: 'demo-user-1',
+      email: 'driver@smartpark.com',
+      name: 'Demo Driver',
+    };
+    localStorage.setItem('user', JSON.stringify(demoUser));
+    setUser(demoUser);
+    toast({
+      title: 'Signed in as Demo Driver',
+      description: 'You can explore all parking features right away.',
+    });
+    navigate(safeRedirect);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,30 +100,27 @@ export default function AuthPage() {
 
     try {
       if (isLogin) {
-        // Real Supabase sign in
         const { user } = await signIn(email, password);
         setUser({ id: user.id, email: user.email! });
         toast({
-          title: 'Welcome back! 👋',
-          description: `Logged in as ${email}`,
+          title: 'Welcome back!',
+          description: `Signed in as ${email}`,
         });
-        navigate('/home');
+        navigate(safeRedirect);
       } else {
-        // Real Supabase sign up
         await signUp(email, password, fullName);
         toast({
-          title: 'Account created! 🎉',
-          description: 'Please check your email to verify your account',
+          title: 'Account created',
+          description: 'Welcome to Smart Park!',
         });
-        // Auto sign in after signup
         const { user } = await signIn(email, password);
         setUser({ id: user.id, email: user.email! });
-        navigate('/home');
+        navigate(safeRedirect);
       }
     } catch (error) {
       toast({
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Authentication failed',
+        title: 'Authentication failed',
+        description: error instanceof Error ? error.message : 'Please check your credentials and try again.',
         variant: 'destructive',
       });
     } finally {
@@ -96,296 +129,276 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Hero Section */}
-      <div className="relative h-[280px] flex flex-col justify-end px-6 pb-12 overflow-hidden bg-primary">
-        {/* Advanced Fluid Mesh Background */}
-        <div className="absolute inset-0 pointer-events-none">
-          <motion.div
-            animate={{
-              scale: [1, 1.4, 1],
-              x: [0, 50, 0],
-              y: [0, 30, 0],
-              opacity: [0.3, 0.6, 0.3],
-            }}
-            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -top-[10%] -right-[10%] w-[120%] h-[120%] bg-accent/40 blur-[130px] rounded-full"
-          />
-          <motion.div
-            animate={{
-              scale: [1.3, 1, 1.3],
-              x: [0, -40, 0],
-              y: [0, -20, 0],
-              opacity: [0.2, 0.5, 0.2],
-            }}
-            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-[10%] -left-[20%] w-[100%] h-[100%] bg-white/30 blur-[110px] rounded-full"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20" />
+    <div className="min-h-screen bg-background flex flex-col justify-center px-4 py-8 sm:px-6">
+      <div className="max-w-5xl w-full mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            Back to home
+          </button>
+          <ThemeToggle />
         </div>
 
-        <Noise />
+        <div className="grid md:grid-cols-12 gap-6 items-stretch">
+          {/* Left Brand Panel */}
+          <div className="hidden md:flex md:col-span-5 rounded-3xl gradient-hero p-8 text-white flex-col justify-between shadow-lg">
+            <div className="space-y-6">
+              <BrandLogo size="lg" textClassName="text-white text-xl" />
 
-        <div className="relative z-10 max-w-lg mx-auto w-full">
-          <Magnetic>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-              className="flex items-center gap-4 mb-6"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-3xl border border-white/20 flex items-center justify-center shadow-2xl relative group overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-tr from-accent/20 to-transparent group-hover:scale-110 transition-transform duration-500" />
-                <Car className="w-7 h-7 text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]" />
-              </div>
-              <div>
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.2 }}
-                  className="flex items-center gap-2 mb-0.5"
-                >
-                  <Sparkles className="w-3 h-3 text-accent" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/60">Automotive Intelligence</span>
-                </motion.div>
-                <h1 className="text-3xl font-black text-white tracking-tighter leading-none">Smart Park</h1>
-              </div>
-            </motion.div>
-          </Magnetic>
-
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="text-white/80 text-lg font-medium tracking-tight max-w-[280px] leading-tight"
-          >
-            Digital mobility, <span className="text-white font-black underline decoration-accent/50 underline-offset-4">reimagined</span> for the smart city.
-          </motion.p>
-        </div>
-      </div>
-
-      {/* Form Section */}
-      <section className="flex-1 bg-background relative px-6 py-10 md:py-20">
-        <div className="max-w-5xl mx-auto relative z-10 flex flex-col md:flex-row gap-8 items-center md:items-stretch justify-center">
-          {/* Main User Login Card */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.5 }}
-            className="w-full max-w-md bg-card/30 backdrop-blur-2xl rounded-[2.5rem] border border-white/10 p-8 shadow-[0_32px_120px_-20px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.1)] relative overflow-hidden h-full flex flex-col justify-between"
-          >
-            <div className="absolute -top-12 -right-12 w-32 h-32 bg-primary/5 rounded-full blur-3xl" />
-
-            <div>
-              <div className="mb-8">
-                <h2 className="text-3xl font-black text-foreground tracking-tighter mb-2">
-                  {isLogin ? 'Welcome Back' : 'Join the Network'}
-                </h2>
-                <p className="text-sm font-bold text-muted-foreground/60 uppercase tracking-widest">
-                  {isLogin ? 'Secure Gateway 01' : 'Establish Protocol'}
+              <div className="space-y-3 pt-4">
+                <h1 className="text-3xl font-extrabold leading-tight">
+                  Park faster, without the guesswork.
+                </h1>
+                <p className="text-sm text-white/80 leading-relaxed">
+                  Manage your vehicles, view real-time spot availability, and pay automatically on exit.
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {!isLogin && (
-                  <motion.div
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.6 }}
-                    className="space-y-2"
+              <ul className="space-y-3 text-sm text-white/90 pt-2">
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+                  Live map &amp; instant bay reservation
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+                  Contactless QR &amp; plate scan entry
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+                  Transparent hourly &amp; monthly passes
+                </li>
+              </ul>
+            </div>
+
+            <p className="text-xs text-white/70">
+              Trusted by drivers across Bengaluru and Pune.
+            </p>
+          </div>
+
+          {/* Right Auth Form Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="md:col-span-7 flex flex-col gap-4"
+          >
+            <Card className="p-6 sm:p-8 rounded-3xl border-border shadow-card flex-1 flex flex-col justify-between">
+              <div>
+                {/* Mobile Brand Title */}
+                <div className="mb-6 md:hidden">
+                  <BrandLogo size="md" />
+                </div>
+
+                {/* Mode Switcher Tabs */}
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <div>
+                    <h2 className="text-2xl font-extrabold text-foreground tracking-tight">
+                      {isLogin ? 'Welcome back' : 'Create your account'}
+                    </h2>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {isLogin
+                        ? 'Sign in to access your dashboard and bookings.'
+                        : 'Get started with Smart Park in under a minute.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 p-1 bg-muted rounded-xl mb-5">
+                  <button
+                    type="button"
+                    onClick={() => setIsLogin(true)}
+                    className={`py-2 rounded-lg text-sm font-semibold transition-all ${
+                      isLogin
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
                   >
-                    <label className="text-[11px] font-black text-muted-foreground uppercase tracking-widest ml-1">
-                      Full Name
-                    </label>
-                    <div className="relative group">
-                      <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                      <Input
-                        type="text"
-                        placeholder="Identified Passenger"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="pl-12 h-14 bg-white/5 border-white/5 rounded-2xl focus:bg-white/10 focus:border-primary/30 transition-all font-medium"
-                        required={!isLogin}
-                      />
-                    </div>
-                  </motion.div>
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsLogin(false)}
+                    className={`py-2 rounded-lg text-sm font-semibold transition-all ${
+                      !isLogin
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Sign Up
+                  </button>
+                </div>
+
+                {/* Google OAuth Button */}
+                <GoogleSignInButton
+                  onClick={handleGoogleSignIn}
+                  isLoading={isGoogleLoading}
+                  disabled={isLoading}
+                />
+
+                {googleSetupMessage && (
+                  <div className="mt-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+                    <p className="font-bold">Supabase Google Provider Setup Needed</p>
+                    <p className="leading-relaxed text-amber-800 dark:text-amber-200/90">
+                      Enable <strong>Google</strong> in your Supabase Dashboard under{' '}
+                      <a
+                        href="https://supabase.com/dashboard/project/rnirwhikfmqmodukmbxr/auth/providers"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline font-semibold"
+                      >
+                        Authentication → Providers
+                      </a>{' '}
+                      with your Google Client ID &amp; Secret, or test immediately with Demo mode:
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleDemoUserLogin}
+                      className="h-8 text-xs font-semibold bg-card border-amber-500/40 text-foreground hover:bg-amber-500/15"
+                    >
+                      Continue as Demo Driver
+                    </Button>
+                  </div>
                 )}
 
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.7 }}
-                  className="space-y-2"
-                >
-                  <label className="text-[11px] font-black text-muted-foreground uppercase tracking-widest ml-1">
-                    Secure Email
-                  </label>
-                  <div className="relative group">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                    <Input
-                      type="email"
-                      placeholder="user@smartpark.sys"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-12 h-14 bg-white/5 border-white/5 rounded-2xl focus:bg-white/10 focus:border-primary/30 transition-all font-medium"
-                      required
-                    />
+                <div className="relative my-5">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-border" />
                   </div>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.8 }}
-                  className="space-y-2"
-                >
-                  <label className="text-[11px] font-black text-muted-foreground uppercase tracking-widest ml-1">
-                    Access Key
-                  </label>
-                  <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                    <Input
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-12 h-14 bg-white/5 border-white/5 rounded-2xl focus:bg-white/10 focus:border-primary/30 transition-all font-medium"
-                      required
-                      minLength={6}
-                    />
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-2.5 text-muted-foreground font-semibold">
+                      or with email
+                    </span>
                   </div>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.9 }}
-                  className="pt-2"
-                >
-                  <Magnetic>
-                    <Button
-                      type="submit"
-                      className="w-full h-14 bg-primary hover:bg-primary/90 rounded-2xl shadow-xl shadow-primary/20 text-white font-black uppercase tracking-[0.2em] group relative overflow-hidden"
-                      disabled={isLoading}
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                      {isLoading ? (
-                        <Loader2 className="w-6 h-6 animate-spin" />
-                      ) : (
-                        <span className="flex items-center justify-center gap-3">
-                          {isLogin ? 'Initiate Link' : 'Register Link'}
-                          <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                        </span>
-                      )}
-                    </Button>
-                  </Magnetic>
-                </motion.div>
-              </form>
-            </div>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {!isLogin && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="auth-fullname" className="text-sm font-semibold text-foreground">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                        <Input
+                          id="auth-fullname"
+                          type="text"
+                          autoComplete="name"
+                          placeholder="Aaditya Sharma"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="pl-10 h-11 rounded-xl"
+                          required={!isLogin}
+                        />
+                      </div>
+                    </div>
+                  )}
 
-            <div className="mt-8 text-center">
-              <button
-                onClick={() => setIsLogin(!isLogin)}
-                className="text-xs font-bold text-muted-foreground/60 hover:text-primary uppercase tracking-widest transition-all group"
-              >
-                {isLogin ? "No session found? " : "Sync already active? "}
-                <span className="text-primary font-black group-hover:underline underline-offset-4 decoration-2">
-                  {isLogin ? 'Create Profile' : 'Restore Link'}
-                </span>
-              </button>
-            </div>
-          </motion.div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="auth-email" className="text-sm font-semibold text-foreground">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                      <Input
+                        id="auth-email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="pl-10 h-11 rounded-xl"
+                        required
+                      />
+                    </div>
+                  </div>
 
-          {/* Staff Portal Card */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1.0 }}
-            className="w-full max-w-md p-8 md:p-10 rounded-[2.5rem] bg-primary/5 border border-primary/10 text-center relative overflow-hidden group flex flex-col justify-between"
-          >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl -mr-12 -mt-12" />
+                  <div className="space-y-1.5">
+                    <label htmlFor="auth-password" className="text-sm font-semibold text-foreground">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                      <Input
+                        id="auth-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={isLogin ? 'current-password' : 'new-password'}
+                        placeholder="At least 6 characters"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="pl-10 pr-11 h-11 rounded-xl"
+                        required
+                        minLength={6}
+                      />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-muted-foreground hover:text-foreground rounded-lg"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
 
-            <div className="relative z-10 space-y-5">
-              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform duration-500 shadow-lg border border-primary/20">
-                <Shield className="w-7 h-7 text-primary" />
+                  <Button
+                    type="submit"
+                    className="w-full h-12 rounded-xl font-bold text-sm mt-2"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <span className="flex items-center justify-center gap-2">
+                        {isLogin ? 'Sign In' : 'Create Account'}
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                    )}
+                  </Button>
+                </form>
               </div>
 
-              <div className="space-y-2">
-                <h3 className="text-xl font-black text-foreground uppercase tracking-tight">
-                  Staff Portal
-                </h3>
-                <div className="w-12 h-1 bg-primary/20 mx-auto rounded-full" />
-              </div>
-
-              <p className="text-sm text-muted-foreground font-medium leading-relaxed max-w-[240px] mx-auto">
-                Exclusive entry for <span className="text-foreground font-bold">Valet Drivers</span>, <span className="text-foreground font-bold">Facility Managers</span>, and <span className="text-foreground font-bold">System Administrators</span>.
-              </p>
-
-              <button
-                onClick={() => navigate('/admin')}
-                className="mt-2 w-full py-4 px-6 rounded-2xl bg-primary/10 border border-primary/20 text-xs font-black text-primary uppercase tracking-[0.2em] hover:bg-primary hover:text-white transition-all duration-300 flex items-center justify-center gap-3 group/btn shadow-md"
-              >
-                Enter Command Center
-                <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
-              </button>
-
-              <div className="pt-2 flex items-center justify-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-[10px] font-bold text-primary/40 uppercase tracking-widest">Secure Admin Network Active</span>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Rental Parking Marketplace Portal Card */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1.2 }}
-            className="w-full max-w-md p-8 md:p-10 rounded-[2.5rem] bg-emerald-500/5 border border-emerald-500/20 text-center relative overflow-hidden group flex flex-col justify-between"
-          >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl -mr-12 -mt-12" />
-
-            <div className="relative z-10 space-y-5">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform duration-500 shadow-lg border border-emerald-500/20">
-                <Car className="w-7 h-7 text-emerald-500" />
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xl font-black text-foreground uppercase tracking-tight">
-                  Rental Marketplace
-                </h3>
-                <div className="w-12 h-1 bg-emerald-500/30 mx-auto rounded-full" />
-              </div>
-
-              <p className="text-sm text-muted-foreground font-medium leading-relaxed max-w-[240px] mx-auto">
-                Turn empty parking spaces into money, or rent <span className="text-emerald-600 font-bold">verified parking bays</span> nearby.
-              </p>
-
-              <div className="space-y-2 pt-1">
+              {/* Clean Secondary Portals */}
+              <div className="mt-6 pt-5 border-t border-border grid sm:grid-cols-2 gap-3">
                 <button
+                  type="button"
                   onClick={() => navigate('/rental-parking/auth')}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black uppercase tracking-[0.15em] transition-all duration-300 flex items-center justify-center gap-2 group/btn shadow-md"
+                  className="flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15 text-left transition-colors"
                 >
-                  <span>Host & Renter Sign In</span>
-                  <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                  <div className="flex items-center gap-2.5">
+                    <Building2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs font-bold text-foreground">Rental Marketplace</p>
+                      <p className="text-[11px] text-muted-foreground">Host or rent bays</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
-                  onClick={() => navigate('/rental-parking')}
-                  className="w-full py-3 px-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-bold text-emerald-600 hover:bg-emerald-500/20 transition-all"
+                  type="button"
+                  onClick={() => navigate('/admin/login')}
+                  className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted/40 hover:bg-muted text-left transition-colors"
                 >
-                  Explore Marketplace Hub →
+                  <div className="flex items-center gap-2.5">
+                    <Shield className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs font-bold text-foreground">Staff &amp; Operators</p>
+                      <p className="text-[11px] text-muted-foreground">Admin &amp; valet login</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 </button>
               </div>
-
-              <div className="pt-2 flex items-center justify-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-bold text-emerald-600/70 uppercase tracking-widest">Two-Sided Marketplace Active</span>
-              </div>
-            </div>
+            </Card>
           </motion.div>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

@@ -59,7 +59,7 @@ import { AIPlanner } from '@/components/admin/AIPlanner';
 export default function AdminDashboard() {
     const navigate = useNavigate();
     const { toast } = useToast();
-    const { parkingLots, history, activeSession, setHistory, user, addLog } = useParking();
+    const { parkingLots, history, activeSession, setHistory, user, addLog, logout } = useParking();
     const [activeTab, setActiveTab] = useState('overview');
 
     // State for Search and Filters (Module 5)
@@ -110,10 +110,9 @@ export default function AdminDashboard() {
         { label: 'System Health', value: '99.9%', icon: Shield, trend: 'Secure', color: 'text-primary' },
     ];
 
-    const handleLogout = () => {
-        localStorage.removeItem('is_admin');
-        localStorage.removeItem('is_super_admin');
-        addLog({ user: 'admin', action: 'Admin Logout', severity: 'low' });
+    const handleLogout = async () => {
+        addLog({ user: user?.email || 'admin', action: 'Admin Logout', severity: 'low' });
+        await logout();
         toast({ title: "Admin Logout", description: "Securely signed out of Command Center" });
         navigate('/admin/login');
     };
@@ -231,7 +230,12 @@ export default function AdminDashboard() {
                         <div className="hidden lg:flex items-center gap-2 bg-muted/50 px-4 py-2 rounded-xl border border-border">
                             <Search className="w-4 h-4 text-muted-foreground" />
                             <input
-                                className="bg-transparent border-0 text-sm focus:ring-0 w-64 placeholder:text-muted-foreground font-medium"
+                                value={ticketSearchQuery}
+                                onChange={(e) => {
+                                    setTicketSearchQuery(e.target.value);
+                                    if (activeTab !== 'tickets' && e.target.value) setActiveTab('tickets');
+                                }}
+                                className="bg-transparent border-0 text-sm focus:ring-0 w-64 placeholder:text-muted-foreground font-medium text-foreground outline-none"
                                 placeholder={`Search ${activeTab}...`}
                             />
                         </div>
@@ -242,7 +246,17 @@ export default function AdminDashboard() {
                             <span className="flex w-2 h-2 rounded-full bg-success animate-pulse" />
                             Local Node: Online
                         </div>
-                        <Button variant="outline" size="icon" className="rounded-full relative">
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="rounded-full relative"
+                            onClick={() =>
+                                toast({
+                                    title: 'System Notifications',
+                                    description: `${activeTimers.filter(t => t.durationMinutes > t.limitMinutes).length} overstay alert(s) require attention.`,
+                                })
+                            }
+                        >
                             <Bell className="w-5 h-5" />
                             <span className="absolute top-0 right-0 w-2 h-2 bg-primary rounded-full border-2 border-white" />
                         </Button>
@@ -265,11 +279,15 @@ export default function AdminDashboard() {
                                     </div>
                                     <h1 className="text-3xl font-black tracking-tighter mb-2">Welcome Back, Manager.</h1>
                                     <p className="text-white/70 max-w-lg text-sm font-medium">
-                                        Occupancy at <span className="font-black text-white">{currentLot.name}</span> is peak at <span className="text-white font-black underline">84%</span>. Suggested price correction: <span className="text-white font-black underline">+₹10</span>.
+                                        Occupancy at <span className="font-black text-white">{currentLot?.name || 'Smart Park Hub'}</span> is peak at <span className="text-white font-black underline">84%</span>. Suggested price correction: <span className="text-white font-black underline">+₹10</span>.
                                     </p>
                                 </div>
                                 <div className="flex gap-3">
-                                    <Button variant="glass" className="bg-white/20 hover:bg-white/30 text-white border-white/20 h-14 px-8 rounded-2xl group">
+                                    <Button
+                                        variant="glass"
+                                        onClick={() => navigate('/admin/spots')}
+                                        className="bg-white/20 hover:bg-white/30 text-white border-white/20 h-14 px-8 rounded-2xl group"
+                                    >
                                         Correct Pricing <ArrowUpRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                                     </Button>
                                 </div>
@@ -545,7 +563,7 @@ export default function AdminDashboard() {
                                         <span className="text-3xl font-black text-destructive">04</span>
                                         <span className="text-[10px] font-bold text-muted-foreground">tickets flagged</span>
                                     </div>
-                                    <Button variant="link" className="text-primary font-black uppercase text-[10px] tracking-widest p-0 h-auto justify-start mt-4">Resolve Now <ChevronRight className="w-3 h-3 ml-1" /></Button>
+                                    <Button variant="link" onClick={() => setActiveTab('tickets')} className="text-primary font-black uppercase text-[10px] tracking-widest p-0 h-auto justify-start mt-4">Resolve Now <ChevronRight className="w-3 h-3 ml-1" /></Button>
                                 </Card>
 
                                 <Card className="p-6 border-border bg-white flex flex-col justify-between">
@@ -554,7 +572,7 @@ export default function AdminDashboard() {
                                         <span className="text-3xl font-black text-amber-500">01</span>
                                         <span className="text-[10px] font-bold text-muted-foreground">Awaiting approval</span>
                                     </div>
-                                    <Button variant="link" className="text-primary font-black uppercase text-[10px] tracking-widest p-0 h-auto justify-start mt-4">Open Ledger <ChevronRight className="w-3 h-3 ml-1" /></Button>
+                                    <Button variant="link" onClick={() => setActiveTab('tickets')} className="text-primary font-black uppercase text-[10px] tracking-widest p-0 h-auto justify-start mt-4">Open Ledger <ChevronRight className="w-3 h-3 ml-1" /></Button>
                                 </Card>
                             </div>
                         </div>

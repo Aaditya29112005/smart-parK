@@ -23,9 +23,11 @@ import {
     Globe,
     Plus,
     Filter,
-    X
+    X,
+    Home
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -64,7 +66,7 @@ const REVENUE_DATA = [
 export default function SuperAdminDashboard() {
     const navigate = useNavigate();
     const { toast } = useToast();
-    const { parkingLots, history, drivers, systemLogs, addParkingLot } = useParking();
+    const { parkingLots, history, drivers, systemLogs, addParkingLot, logout } = useParking();
     const [activeTab, setActiveTab] = useState('network');
     const [isAddLocationOpen, setIsAddLocationOpen] = useState(false);
     const [newLocation, setNewLocation] = useState({
@@ -121,12 +123,23 @@ export default function SuperAdminDashboard() {
     const handleAddLocation = (e: React.FormEvent) => {
         e.preventDefault();
 
+        const capacity = parseInt(newLocation.capacity, 10);
+        const price = parseFloat(newLocation.price);
+        if (!newLocation.name.trim() || Number.isNaN(capacity) || capacity <= 0 || Number.isNaN(price) || price < 0) {
+            toast({
+                title: 'Invalid Zone Details',
+                description: 'Please provide a valid zone name, positive capacity, and price.',
+                variant: 'destructive',
+            });
+            return;
+        }
+
         const lotData = {
-            id: `lot-${Math.random().toString(36).substr(2, 9)}`,
-            name: newLocation.name,
-            address: newLocation.address,
-            capacity: parseInt(newLocation.capacity),
-            price: parseFloat(newLocation.price),
+            id: `lot-${Math.random().toString(36).slice(2, 11)}`,
+            name: newLocation.name.trim(),
+            address: newLocation.address.trim() || 'India',
+            capacity,
+            price,
             status: 'Active' as const,
             location: {
                 lat: parseFloat(newLocation.lat) || 18.5204,
@@ -159,7 +172,8 @@ export default function SuperAdminDashboard() {
         { label: 'System Health', value: '99.9%', icon: Shield, trend: 'Secure', color: 'text-primary' },
     ];
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
+        await logout();
         toast({ title: "Super Admin Logout", description: "Global Command Link terminated" });
         navigate('/admin/login');
     };
@@ -368,8 +382,19 @@ export default function SuperAdminDashboard() {
                                             <p className="text-sm text-gray-500 font-bold uppercase tracking-wider mt-1">System-wide performance monitoring</p>
                                         </div>
                                         <div className="flex gap-4">
-                                            <Button variant="outline" size="sm" className="rounded-xl font-bold">Export PDF</Button>
-                                            <Button size="sm" className="rounded-xl font-bold">Filters <Filter className="w-4 h-4 ml-1" /></Button>
+                                            <Button variant="outline" size="sm" className="rounded-xl font-bold" onClick={() => window.print()}>Export PDF</Button>
+                                            <Button
+                                                size="sm"
+                                                className="rounded-xl font-bold"
+                                                onClick={() =>
+                                                    toast({
+                                                        title: '7-Day Network Filter Active',
+                                                        description: `Showing metrics across ${activeLotsCount} active zones.`,
+                                                    })
+                                                }
+                                            >
+                                                Filters <Filter className="w-4 h-4 ml-1" />
+                                            </Button>
                                         </div>
                                     </div>
                                     <div className="h-[400px]">
@@ -508,7 +533,15 @@ export default function SuperAdminDashboard() {
                                             <p className="text-sm font-medium leading-relaxed opacity-80 italic">
                                                 "Network activity in Viman Nagar suggests a 15% price hike for next 2 hours."
                                             </p>
-                                            <Button className="w-full bg-white text-black hover:bg-primary hover:text-white transition-colors h-10 font-black uppercase text-[10px] tracking-widest">
+                                            <Button
+                                                className="w-full bg-white text-black hover:bg-primary hover:text-white transition-colors h-10 font-black uppercase text-[10px] tracking-widest"
+                                                onClick={() =>
+                                                    toast({
+                                                        title: 'AI Surge Optimization Applied',
+                                                        description: 'Dynamic +15% peak pricing window enabled for Viman Nagar nodes.',
+                                                    })
+                                                }
+                                            >
                                                 Apply Optimization
                                             </Button>
                                         </div>

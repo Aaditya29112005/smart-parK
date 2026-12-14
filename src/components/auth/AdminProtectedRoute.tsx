@@ -1,13 +1,16 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useParking } from '@/contexts/ParkingContext';
 import { Loader2 } from 'lucide-react';
 
-export default function AdminProtectedRoute({ children, requireSuperAdmin = false }: { children: React.ReactNode, requireSuperAdmin?: boolean }) {
+export default function AdminProtectedRoute({
+    children,
+    requireSuperAdmin = false,
+}: {
+    children: React.ReactNode;
+    requireSuperAdmin?: boolean;
+}) {
     const { user, isLoading } = useParking();
-
-    // Check for admin flag in localStorage or context
-    const isSuperAdmin = localStorage.getItem('is_super_admin') === 'true' || user?.role === 'super-admin';
-    const isAdmin = localStorage.getItem('is_admin') === 'true' || user?.role === 'admin' || isSuperAdmin;
+    const location = useLocation();
 
     if (isLoading) {
         return (
@@ -17,12 +20,23 @@ export default function AdminProtectedRoute({ children, requireSuperAdmin = fals
         );
     }
 
-    if (requireSuperAdmin && !isSuperAdmin) {
-        return <Navigate to="/admin" replace />;
-    }
+    // Require an active authenticated admin/super-admin user; never trust dangling flags when user is null
+    const isSuperAdmin =
+        Boolean(user) &&
+        (user?.role === 'super-admin' || localStorage.getItem('is_super_admin') === 'true');
+    const isAdmin =
+        Boolean(user) &&
+        (user?.role === 'admin' ||
+            user?.role === 'super-admin' ||
+            (user?.role !== 'host' && user?.role !== 'driver' && localStorage.getItem('is_admin') === 'true'));
 
     if (!isAdmin) {
-        return <Navigate to="/admin/login" replace />;
+        const redirect = encodeURIComponent(`${location.pathname}${location.search}`);
+        return <Navigate to={`/admin/login?redirect=${redirect}`} replace />;
+    }
+
+    if (requireSuperAdmin && !isSuperAdmin) {
+        return <Navigate to="/admin" replace />;
     }
 
     return <>{children}</>;

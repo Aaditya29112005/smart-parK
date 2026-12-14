@@ -1,10 +1,23 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Check, Clock, MapPin, Receipt, Home, CreditCard, Smartphone, HandCoins, Download, Share2, Printer, ShieldCheck } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  Receipt,
+  Home,
+  CreditCard,
+  Smartphone,
+  HandCoins,
+  Download,
+  Share2,
+  Printer,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ParkingSession, VEHICLE_ICONS, VEHICLE_LABELS } from '@/types/parking';
+import { ParkingSession, VEHICLE_ICONS } from '@/types/parking';
 import { format } from 'date-fns';
 import { StripePayment } from '@/components/payments/StripePayment';
 import { UPIPayment } from '@/components/payments/UPIPayment';
@@ -13,12 +26,14 @@ import { MobileLayout } from '@/components/layout/MobileLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FeedbackDialog } from '@/components/parking/FeedbackDialog';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { useParking } from '@/contexts/ParkingContext';
+import { STORAGE_KEYS, safeReadJSON } from '@/lib/storage';
 
 function formatDuration(startTime: string, endTime: string): string {
   const start = new Date(startTime).getTime();
   const end = new Date(endTime).getTime();
-  const diffInSeconds = Math.floor((end - start) / 1000);
+  const diffInSeconds = Math.max(0, Math.floor((end - start) / 1000));
 
   const hours = Math.floor(diffInSeconds / 3600);
   const minutes = Math.floor((diffInSeconds % 3600) / 60);
@@ -32,10 +47,27 @@ function formatDuration(startTime: string, endTime: string): string {
 export default function BillPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const session = location.state?.session as ParkingSession | undefined;
+  const { toast } = useToast();
+  const { setHistory, walletBalance, payWithWallet } = useParking();
+
+  const [session] = useState<ParkingSession | undefined>(() => {
+    const stateSession = (location.state as { session?: ParkingSession } | null)?.session;
+    if (stateSession) return stateSession;
+    return safeReadJSON<ParkingSession | undefined>(STORAGE_KEYS.PENDING_BILL, undefined);
+  });
+
   const [isPaid, setIsPaid] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'upi' | 'cash'>('card');
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'upi' | 'cash' | 'wallet'>('card');
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!session) {
@@ -43,175 +75,203 @@ export default function BillPage() {
     }
   }, [session, navigate]);
 
-  const handlePaymentSuccess = () => {
+  const handlePaymentSuccess = (method: 'card' | 'upi' | 'cash' | 'wallet') => {
+    if (!session) return;
+    setPaymentMethod(method);
     setIsPaid(true);
-    setTimeout(() => {
+    localStorage.removeItem(STORAGE_KEYS.PENDING_BILL);
+
+    const finalizedSession: ParkingSession = {
+      ...session,
+      status: 'completed',
+      payment_method: method,
+    };
+    setHistory((prev) =>
+      prev.some((item) => item.id === finalizedSession.id) ? prev : [finalizedSession, ...prev]
+    );
+
+    feedbackTimerRef.current = window.setTimeout(() => {
       setShowFeedback(true);
-    }, 2000);
+    }, 1500);
+  };
+
+  const handleWalletPay = () => {
+    if (!session) return;
+    const total = session.amount || 0;
+    if (walletBalance < total) {
+      toast({
+        title: 'Insufficient Wallet Balance',
+        description: `Need ₹${total.toFixed(2)} (Available: ₹${walletBalance.toFixed(2)}). Top up or use UPI/Card.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+    const ok = payWithWallet(total, `${session.location_name || 'Parking'} (Slot ${session.slot?.name || 'Bay'})`);
+    if (ok) {
+      toast({ title: 'Paid from Smart Park Wallet' });
+      handlePaymentSuccess('wallet');
+    }
+  };
+
+  const handleShareReceipt = async () => {
+    if (!session) return;
+    const summary = `Smart Park Receipt #${session.id.slice(-8).toUpperCase()} — ₹${(session.amount || 0).toFixed(2)} (${session.vehicle?.number}, Slot ${session.slot?.name})`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Smart Park Receipt', text: summary });
+      } else {
+        await navigator.clipboard.writeText(summary);
+        toast({ title: 'Receipt copied to clipboard' });
+      }
+    } catch {
+      toast({ title: 'Receipt summary ready', description: summary });
+    }
   };
 
   if (!session) return null;
 
   const totalAmount = session.amount || 0;
-  const gst = totalAmount * 0.18;
-  const basePrice = totalAmount - gst;
+  // Inclusive 18% GST breakdown: basePrice + 18% GST = totalAmount
+  const basePrice = Math.round((totalAmount / 1.18) * 100) / 100;
+  const gst = Math.round((totalAmount - basePrice) * 100) / 100;
 
-  // Payment Selection View
   if (!isPaid) {
     return (
       <MobileLayout>
         <div className="min-h-screen bg-background">
-          <div className="gradient-hero text-primary-foreground px-6 pt-12 pb-12 relative overflow-hidden">
-            <div className="absolute inset-0 overflow-hidden">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.1 }}
-                className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-primary-foreground"
-              />
-            </div>
-            <div className="relative z-10 text-center space-y-2">
-              <p className="text-primary-foreground/70 text-xs font-bold uppercase tracking-widest">Digital Checkout</p>
-              <h1 className="text-3xl font-black">Payment Due</h1>
-              <div className="py-4">
-                <span className="text-5xl font-black tracking-tighter">₹{totalAmount.toFixed(2)}</span>
+          <div className="gradient-hero text-white px-4 sm:px-6 pt-8 pb-12">
+            <div className="max-w-lg mx-auto text-center space-y-2">
+              <p className="text-white/75 text-xs font-bold uppercase tracking-wider">Checkout</p>
+              <h1 className="text-2xl font-extrabold">Payment Due</h1>
+              <div className="py-2">
+                <span className="text-5xl font-extrabold tracking-tight">₹{totalAmount.toFixed(2)}</span>
               </div>
-              <div className="flex items-center justify-center gap-2 text-xs bg-black/20 backdrop-blur-md w-fit mx-auto px-4 py-2 rounded-full border border-white/10 uppercase font-bold tracking-wider">
-                <Clock className="w-3 h-3" />
-                Session: {formatDuration(session.start_time, new Date().toISOString())}
+              <div className="inline-flex items-center gap-2 text-xs bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-full font-semibold">
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                Duration: {formatDuration(session.start_time, session.end_time || new Date().toISOString())}
               </div>
             </div>
           </div>
 
-          <div className="px-4 -mt-8 pb-12">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="space-y-6"
-            >
-              <div className="space-y-6">
-                <div className="flex items-center gap-2 px-1">
-                  <Receipt className="w-5 h-5 text-primary" />
-                  <h2 className="text-xl font-black tracking-tight uppercase text-foreground">Select Payment Mode</h2>
-                </div>
+          <div className="max-w-lg mx-auto px-4 -mt-6 pb-12 space-y-5">
+            <Card className="p-5 rounded-3xl border-border shadow-card space-y-5">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-5 h-5 text-primary" aria-hidden="true" />
+                <h2 className="text-base font-extrabold text-foreground">Choose Payment Method</h2>
+              </div>
 
-                {/* --- 1. CARD SECTION --- */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3 px-1 mb-2">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <CreditCard className="w-4 h-4 text-primary" />
-                    </div>
-                    <span className="font-black text-xs uppercase tracking-widest text-primary">Secure Card Payment</span>
-                  </div>
+              <Tabs value={paymentMethod} onValueChange={(val) => setPaymentMethod(val as 'card' | 'upi' | 'cash' | 'wallet')}>
+                <TabsList className="grid grid-cols-4 w-full h-11 rounded-xl">
+                  <TabsTrigger value="card" className="gap-1 rounded-lg text-xs font-semibold">
+                    <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                    Card
+                  </TabsTrigger>
+                  <TabsTrigger value="upi" className="gap-1 rounded-lg text-xs font-semibold">
+                    <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+                    UPI
+                  </TabsTrigger>
+                  <TabsTrigger value="wallet" className="gap-1 rounded-lg text-xs font-semibold">
+                    <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+                    Wallet
+                  </TabsTrigger>
+                  <TabsTrigger value="cash" className="gap-1 rounded-lg text-xs font-semibold">
+                    <HandCoins className="w-3.5 h-3.5" aria-hidden="true" />
+                    Cash
+                  </TabsTrigger>
+                </TabsList>
 
-                  {/* Saved Card Preview */}
-                  <div
-                    className="relative h-44 w-full rounded-2xl bg-gradient-to-br from-gray-900 via-gray-800 to-black p-6 text-white shadow-2xl overflow-hidden border border-white/10 group cursor-pointer transition-transform active:scale-95"
-                    onClick={() => {
-                      setPaymentMethod('card');
-                      handlePaymentSuccess();
-                    }}
+                <TabsContent value="card" className="space-y-4 pt-3">
+                  {/* Saved Card Quick Pay */}
+                  <button
+                    type="button"
+                    onClick={() => handlePaymentSuccess('card')}
+                    className="w-full text-left relative rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 p-5 text-white shadow-lg border border-white/10 group hover:opacity-95 transition-opacity"
                   >
-                    <div className="absolute top-0 right-0 p-4 opacity-20">
-                      <CreditCard className="w-24 h-24" />
+                    <div className="flex justify-between items-start mb-6">
+                      <span className="text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full">
+                        Saved Card — Tap to Pay
+                      </span>
+                      <span className="font-bold italic text-lg">VISA</span>
                     </div>
-                    <div className="relative z-10 h-full flex flex-col justify-between">
-                      <div className="flex justify-between items-start">
-                        <div className="w-12 h-8 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-md shadow-inner" />
-                        <span className="font-bold italic text-xl tracking-wider">VISA</span>
-                      </div>
-                      <div>
-                        <p className="text-lg font-mono tracking-[0.2em]">•••• •••• •••• 4242</p>
-                        <div className="flex justify-between items-end mt-2">
-                          <p className="text-[10px] uppercase font-bold tracking-widest text-white/50">Adam S.</p>
-                          <p className="text-[10px] uppercase font-bold tracking-widest text-white/50">12/28</p>
-                        </div>
-                      </div>
+                    <p className="text-base font-mono tracking-[0.2em]">•••• •••• •••• 4242</p>
+                    <div className="flex justify-between items-end mt-2 text-xs text-white/60">
+                      <span>Default Card</span>
+                      <span>Exp 12/28</span>
                     </div>
-                    <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-                      <span className="bg-white text-black px-4 py-2 rounded-full text-xs font-bold shadow-lg">Pay with Saved Card</span>
-                    </div>
-                  </div>
+                  </button>
 
-                  <div className="relative">
+                  <div className="relative py-1">
                     <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t border-dashed" />
+                      <span className="w-full border-t border-border" />
                     </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-background px-2 text-muted-foreground font-bold italic">Or use a new card</span>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-card px-2 text-muted-foreground font-medium">Or enter another card</span>
                     </div>
                   </div>
 
                   <StripePayment
                     amount={totalAmount}
-                    onSuccess={() => {
-                      setPaymentMethod('card');
-                      handlePaymentSuccess();
-                    }}
+                    onSuccess={() => handlePaymentSuccess('card')}
                   />
-                </div>
+                </TabsContent>
 
-                {/* --- 2. UPI SECTION --- */}
-                <div className="relative py-4">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-dashed opacity-50" />
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3 px-1 mb-2">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <Smartphone className="w-4 h-4 text-primary" />
-                    </div>
-                    <span className="font-black text-xs uppercase tracking-widest text-primary">Instant UPI QR</span>
-                  </div>
+                <TabsContent value="upi" className="pt-3">
                   <UPIPayment
                     amount={totalAmount}
-                    onSuccess={() => {
-                      setPaymentMethod('upi');
-                      handlePaymentSuccess();
-                    }}
+                    onSuccess={() => handlePaymentSuccess('upi')}
                   />
-                </div>
+                </TabsContent>
 
-                {/* --- 3. CASH SECTION --- */}
-                <div className="relative py-4">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-dashed opacity-50" />
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3 px-1 mb-2">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <HandCoins className="w-4 h-4 text-primary" />
+                <TabsContent value="wallet" className="pt-3">
+                  <Card className="p-5 rounded-2xl border-border space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Smart Park Wallet</p>
+                        <p className="text-2xl font-extrabold text-foreground mt-0.5">₹{walletBalance.toFixed(2)}</p>
+                      </div>
+                      <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                        <Wallet className="w-5 h-5" />
+                      </div>
                     </div>
-                    <span className="font-black text-xs uppercase tracking-widest text-primary">Pay via Cash</span>
-                  </div>
+                    {walletBalance >= totalAmount ? (
+                      <Button onClick={handleWalletPay} className="w-full h-11 font-bold rounded-xl">
+                        Pay ₹{totalAmount.toFixed(2)} Instantly
+                      </Button>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <p className="text-xs text-destructive font-medium">
+                          Balance is ₹{(totalAmount - walletBalance).toFixed(2)} short for this receipt.
+                        </p>
+                        <Button variant="outline" onClick={() => navigate('/wallet')} className="w-full h-10 font-semibold rounded-xl">
+                          Top Up Wallet
+                        </Button>
+                      </div>
+                    )}
+                  </Card>
+                </TabsContent>
+
+                <TabsContent value="cash" className="pt-3">
                   <CashPayment
                     amount={totalAmount}
-                    onSuccess={() => {
-                      setPaymentMethod('cash');
-                      handlePaymentSuccess();
-                    }}
+                    onSuccess={() => handlePaymentSuccess('cash')}
                   />
-                </div>
-              </div>
+                </TabsContent>
+              </Tabs>
+            </Card>
 
-              <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                <ShieldCheck className="w-4 h-4 text-success" />
-                <span className="text-[10px] font-bold uppercase tracking-widest">PCI DSS Compliant · 256-bit SSL</span>
-              </div>
-            </motion.div>
+            <div className="flex items-center justify-center gap-2 text-muted-foreground">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+              <span className="text-xs font-medium">Encrypted 256-bit SSL Checkout</span>
+            </div>
           </div>
         </div>
       </MobileLayout>
     );
   }
 
-  // Professional Receipt View
   return (
     <MobileLayout>
-      <div className="min-h-screen bg-[#F8F9FA]">
+      <div className="min-h-screen bg-background">
         <Dialog open={showFeedback} onOpenChange={setShowFeedback}>
           <DialogContent className="p-0 border-0 bg-transparent shadow-none max-w-sm">
             <FeedbackDialog
@@ -223,153 +283,112 @@ export default function BillPage() {
           </DialogContent>
         </Dialog>
 
-        <div className="px-4 py-12 space-y-6">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
-            <Card className="relative overflow-hidden border-none shadow-2xl bg-white max-w-md mx-auto">
-              {/* Receipt Decoration */}
-              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary via-accent to-primary" />
-              <div className="absolute top-12 -right-8 w-32 h-32 bg-success/10 rounded-full blur-3xl" />
-              <div className="absolute top-1/2 -left-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl" />
+        <div className="max-w-md mx-auto px-4 py-8 space-y-5">
+          <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}>
+            <Card className="relative overflow-hidden border-border shadow-xl bg-card rounded-3xl">
+              <div className="h-2 bg-gradient-to-r from-primary via-indigo-500 to-emerald-500" />
 
-              {/* PAID STAMP */}
-              <motion.div
-                initial={{ opacity: 0, scale: 2, rotate: -20 }}
-                animate={{ opacity: 0.15, scale: 1, rotate: -25 }}
-                transition={{ delay: 0.5, duration: 0.5, type: 'spring' }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none"
-              >
-                <div className="border-8 border-success px-8 py-4 rounded-3xl">
-                  <span className="text-8xl font-black text-success uppercase tracking-widest">PAID</span>
-                </div>
-              </motion.div>
-
-              <div className="p-8 space-y-8 relative">
-                {/* Header */}
-                <div className="flex flex-col items-center text-center space-y-4">
-                  <div className="w-20 h-20 rounded-3xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-                    <Check className="w-10 h-10 text-white" strokeWidth={3} />
+              <div className="p-6 sm:p-7 space-y-6">
+                <div className="flex flex-col items-center text-center space-y-3">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-md">
+                    <Check className="w-7 h-7" strokeWidth={3} aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-black tracking-tight text-foreground uppercase">Smart Park Receipt</h2>
-                    <p className="text-[10px] font-bold text-muted-foreground tracking-[0.2em] uppercase">Enterprise Mobility Solutions</p>
+                    <h2 className="text-xl font-extrabold text-foreground">Payment Confirmed</h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Paid via {paymentMethod.toUpperCase()}
+                    </p>
                   </div>
                 </div>
 
-                {/* Session Details Grid */}
-                <div className="grid grid-cols-2 gap-y-6 gap-x-8 py-6 border-y border-dashed border-border/50">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Receipt ID</p>
-                    <p className="text-sm font-black text-foreground">#{session.id.slice(-8).toUpperCase()}</p>
+                <div className="grid grid-cols-2 gap-y-4 gap-x-6 py-4 border-y border-dashed border-border text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Receipt ID</p>
+                    <p className="font-bold text-foreground">#{session.id.slice(-8).toUpperCase()}</p>
                   </div>
-                  <div className="space-y-1 text-right">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Date</p>
-                    <p className="text-sm font-black text-foreground">{format(new Date(), 'dd MMM yyyy')}</p>
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Date</p>
+                    <p className="font-bold text-foreground">{format(new Date(), 'dd MMM yyyy')}</p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Vehicle</p>
-                    <p className="text-sm font-black text-foreground flex items-center gap-2">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Vehicle</p>
+                    <p className="font-bold text-foreground">
                       {VEHICLE_ICONS[session.vehicle?.type || 'car']} {session.vehicle?.number}
                     </p>
                   </div>
-                  <div className="space-y-1 text-right">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Selected Slot</p>
-                    <p className="text-sm font-black text-foreground">{session.slot?.name}</p>
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Slot</p>
+                    <p className="font-bold text-foreground">{session.slot?.name}</p>
                   </div>
                 </div>
 
-                {/* Time Breakdown */}
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center bg-muted/30 p-4 rounded-2xl">
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Duration</p>
-                      <p className="text-lg font-black text-foreground">{session.end_time ? formatDuration(session.start_time, session.end_time) : 'N/A'}</p>
-                    </div>
-                    <div className="text-right space-y-0.5">
-                      <p className="text-xs font-bold text-foreground">Entry: {format(new Date(session.start_time), 'h:mm a')}</p>
-                      <p className="text-xs font-bold text-foreground">Exit: {session.end_time ? format(new Date(session.end_time), 'h:mm a') : 'N/A'}</p>
-                    </div>
+                <div className="flex justify-between items-center bg-muted/50 p-3.5 rounded-2xl text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Duration</p>
+                    <p className="font-bold text-foreground">
+                      {session.end_time ? formatDuration(session.start_time, session.end_time) : 'N/A'}
+                    </p>
+                  </div>
+                  <div className="text-right text-xs text-muted-foreground space-y-0.5">
+                    <p>In: {format(new Date(session.start_time), 'h:mm a')}</p>
+                    <p>Out: {session.end_time ? format(new Date(session.end_time), 'h:mm a') : 'N/A'}</p>
                   </div>
                 </div>
 
-                {/* Price Breakdown */}
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground font-medium">Base Parking Fee</span>
-                    <span className="font-bold">₹{basePrice.toFixed(2)}</span>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Base Parking Fee</span>
+                    <span className="font-semibold">₹{basePrice.toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground font-medium">CGST (9%)</span>
-                    <span className="font-bold">₹{(gst / 2).toFixed(2)}</span>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">GST (18%)</span>
+                    <span className="font-semibold">₹{gst.toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground font-medium">SGST (9%)</span>
-                    <span className="font-bold">₹{(gst / 2).toFixed(2)}</span>
-                  </div>
-                  <div className="h-px w-full border-t border-dashed border-border my-4" />
-                  <div className="flex justify-between items-center">
-                    <span className="text-lg font-black text-foreground">GRAND TOTAL</span>
-                    <span className="text-3xl font-black text-primary tracking-tighter">₹{totalAmount.toFixed(2)}</span>
+                  <div className="border-t border-border pt-2.5 flex justify-between items-center">
+                    <span className="font-extrabold text-foreground">Total Paid</span>
+                    <span className="text-2xl font-extrabold text-primary">₹{totalAmount.toFixed(2)}</span>
                   </div>
                 </div>
-
-                {/* Footer with QR */}
-                <div className="flex items-center gap-6 pt-6">
-                  <div className="bg-muted p-2 rounded-xl">
-                    {/* Mock QR for verification */}
-                    <svg viewBox="0 0 100 100" className="w-16 h-16 opacity-50">
-                      <path d="M10,10 h30 v30 h-30 z M60,10 h30 v30 h-30 z M10,60 h30 v30 h-30 z" fill="currentColor" />
-                      <rect x="50" y="50" width="10" height="10" fill="currentColor" />
-                      <rect x="70" y="70" width="10" height="10" fill="currentColor" />
-                    </svg>
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <p className="text-[10px] font-bold text-success uppercase tracking-widest">Successfully Paid via {paymentMethod.toUpperCase()}</p>
-                    <p className="text-[10px] text-muted-foreground uppercase leading-relaxed font-bold">This is a system generated e-receipt. No physical signature required.</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Perforated edge at bottom */}
-              <div className="flex justify-between px-2 pb-1">
-                {[...Array(15)].map((_, i) => (
-                  <div key={i} className="w-4 h-4 bg-[#F8F9FA] rounded-full -mb-2" />
-                ))}
               </div>
             </Card>
           </motion.div>
 
-          {/* Post-Payment Actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
-            className="grid grid-cols-2 gap-4 max-w-md mx-auto"
-          >
-            <Button variant="outline" className="h-14 rounded-2xl border-2 font-bold hover:bg-muted/50">
-              <Download className="w-4 h-4 mr-2" />
-              Download
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              className="h-11 rounded-xl font-semibold"
+              onClick={() => window.print()}
+            >
+              <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+              Save PDF
             </Button>
-            <Button variant="outline" className="h-14 rounded-2xl border-2 font-bold hover:bg-muted/50">
-              <Share2 className="w-4 h-4 mr-2" />
+            <Button
+              variant="outline"
+              className="h-11 rounded-xl font-semibold"
+              onClick={handleShareReceipt}
+            >
+              <Share2 className="w-4 h-4 mr-2" aria-hidden="true" />
               Share
             </Button>
             <Button
               variant="gradient"
-              size="xl"
-              className="col-span-2 h-16 rounded-2xl text-lg font-black"
+              size="lg"
+              className="col-span-2 h-12 rounded-xl font-bold"
               onClick={() => navigate('/home')}
             >
-              <Home className="w-5 h-5 mr-2" />
-              RETURN TO DASHBOARD
+              <Home className="w-4 h-4 mr-2" aria-hidden="true" />
+              Back to Home
             </Button>
-            <Button variant="ghost" className="col-span-2 text-xs font-bold text-muted-foreground uppercase tracking-widest hover:bg-transparent">
-              <Printer className="w-3 h-3 mr-2" />
-              Print Physical Copy
+            <Button
+              variant="ghost"
+              size="sm"
+              className="col-span-2 text-xs text-muted-foreground"
+              onClick={() => window.print()}
+            >
+              <Printer className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+              Print Receipt
             </Button>
-          </motion.div>
+          </div>
         </div>
       </div>
     </MobileLayout>

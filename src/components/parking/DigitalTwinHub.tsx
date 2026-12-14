@@ -24,14 +24,40 @@ export function DigitalTwinHub({ slots, selectedSlot, onSelectSlot, recommendedS
     const startY = 50;
 
     return (
-        <div className="w-full h-[500px] overflow-auto bg-black/90 rounded-xl border border-primary/20 relative">
-            {/* Grid Background Effect */}
-            <div className="absolute inset-0 z-0 opacity-20 pointer-events-none"
-                style={{
-                    backgroundImage: 'linear-gradient(rgba(0, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px)',
-                    backgroundSize: '20px 20px'
-                }}
-            />
+        <div className="space-y-3">
+            {/* Clean Legend Bar (outside slot map so it never covers slots) */}
+            <div className="flex flex-wrap items-center justify-center gap-4 px-3 py-2 rounded-xl bg-muted/60 border border-border text-xs font-medium text-muted-foreground">
+                <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-primary/40 border border-primary/70" />
+                    <span>Available</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-destructive/30 border border-destructive" />
+                    <span>Occupied</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-primary border border-primary" />
+                    <span>Selected</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-amber-400/30 border border-amber-500" />
+                    <span>Recommended</span>
+                </div>
+            </div>
+
+            <div
+                role="region"
+                aria-label="Interactive parking slot map"
+                tabIndex={0}
+                className="w-full h-[460px] overflow-auto bg-slate-950 rounded-2xl border border-border relative focus-visible:outline-none"
+            >
+                {/* Grid Background Effect */}
+                <div className="absolute inset-0 z-0 opacity-20 pointer-events-none"
+                    style={{
+                        backgroundImage: 'linear-gradient(rgba(99, 102, 241, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 102, 241, 0.2) 1px, transparent 1px)',
+                        backgroundSize: '20px 20px'
+                    }}
+                />
 
             <svg
                 width={800}
@@ -198,34 +224,9 @@ export function DigitalTwinHub({ slots, selectedSlot, onSelectSlot, recommendedS
                 })}
 
                 {/* Driving Lanes Markings */}
-                <path d="M 40 200 L 760 200" stroke="#444" strokeWidth="2" strokeDasharray="10,10" />
-                <path d="M 40 440 L 760 440" stroke="#444" strokeWidth="2" strokeDasharray="10,10" />
+                <path d="M 40 200 L 760 200" stroke="#475569" strokeWidth="2" strokeDasharray="10,10" />
+                <path d="M 40 440 L 760 440" stroke="#475569" strokeWidth="2" strokeDasharray="10,10" />
             </svg>
-
-            {/* HUD Overlay */}
-            <div className="absolute top-4 right-4 flex flex-col gap-2 pointer-events-none">
-                <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-destructive rounded-full shadow-[0_0_8px_hsl(var(--destructive)/0.6)]" />
-                    <span className="text-[10px] text-muted-foreground font-mono">OCCUPIED</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-primary/50 rounded-full shadow-[0_0_8px_hsl(var(--primary)/0.6)]" />
-                    <span className="text-[10px] text-muted-foreground font-mono">AVAILABLE</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary)/0.6)] animate-pulse" />
-                    <span className="text-[10px] text-muted-foreground font-mono">SELECTED</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 border border-[#00f3ff] rounded-sm shadow-[0_0_8px_#00f3ff55]" />
-                    <span className="text-[10px] text-[#00f3ff] font-mono uppercase">EV HUD ACTIVE</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 flex items-center justify-center">
-                        <div className="w-full h-[2px] bg-yellow-400 rotate-90 animate-pulse" />
-                    </div>
-                    <span className="text-[10px] text-yellow-400 font-mono uppercase tracking-tighter">V2G SELL-BACK</span>
-                </div>
             </div>
         </div>
     );

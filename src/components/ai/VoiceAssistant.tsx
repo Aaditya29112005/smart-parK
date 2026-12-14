@@ -289,7 +289,7 @@ export function VoiceAssistant({ onCommand }: VoiceAssistantProps) {
                 onClick={toggleListening}
                 aria-label="Voice Assistant"
                 className={cn(
-                    "fixed bottom-6 right-6 z-[9990] w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 border-2 border-white/40 shadow-[0_10px_35px_rgba(99,102,241,0.6)] backdrop-blur-xl overflow-hidden shrink-0",
+                    "fixed bottom-24 md:bottom-6 right-4 z-[9990] w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 border-2 border-white/40 shadow-lg backdrop-blur-xl overflow-hidden shrink-0",
                     isListening
                         ? "bg-red-600 text-white shadow-red-500/70 animate-pulse ring-4 ring-red-500/40"
                         : "bg-gradient-to-tr from-indigo-600 via-purple-600 to-emerald-500 text-white hover:shadow-indigo-500/80"

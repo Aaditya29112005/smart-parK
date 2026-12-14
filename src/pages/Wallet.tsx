@@ -1,113 +1,146 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Wallet as WalletIcon, Plus, ArrowUpRight, History } from 'lucide-react';
+import { ArrowLeft, Wallet as WalletIcon, Plus, ArrowUpRight, History, Car, Loader2 } from 'lucide-react';
+import { MobileLayout } from '@/components/layout/MobileLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { useParking } from '@/contexts/ParkingContext';
 
 export default function WalletPage() {
-    const navigate = useNavigate();
-    const { toast } = useToast();
-    const [balance, setBalance] = useState(250.00);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { walletBalance, walletTransactions, topUpWallet } = useParking();
+  const [isToppingUp, setIsToppingUp] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
-    const handleAddMoney = () => {
-        // Simulate payment gateway
-        toast({
-            title: "Processing...",
-            description: "Redirecting to payment gateway",
-        });
-        setTimeout(() => {
-            setBalance(prev => prev + 500);
-            toast({
-                title: "Success! 💰",
-                description: "₹500 added to your wallet",
-            });
-        }, 1500);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
     };
+  }, []);
 
-    return (
-        <div className="min-h-screen bg-background">
-            <div className="bg-primary px-6 pt-8 pb-12 text-primary-foreground rounded-b-[2rem]">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => navigate(-1)}
-                    className="mb-4 text-primary-foreground hover:bg-primary-foreground/20"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </Button>
-                <div className="flex items-center justify-between mb-6">
-                    <h1 className="text-2xl font-bold">My Wallet</h1>
-                    <div className="p-2 bg-primary-foreground/10 rounded-full">
-                        <WalletIcon className="w-6 h-6" />
-                    </div>
-                </div>
+  const handleAddMoney = () => {
+    if (isToppingUp) return;
+    setIsToppingUp(true);
+    toast({
+      title: 'Processing top-up...',
+      description: 'Adding ₹500 to your Smart Park wallet',
+    });
+    timerRef.current = window.setTimeout(() => {
+      topUpWallet(500, 'Wallet Top-up');
+      setIsToppingUp(false);
+      toast({
+        title: 'Wallet Updated',
+        description: '₹500 added to your persistent balance.',
+      });
+    }, 600);
+  };
 
-                <div className="text-center">
-                    <p className="text-primary-foreground/70 mb-1">Total Balance</p>
-                    <h2 className="text-4xl font-bold">₹{balance.toFixed(2)}</h2>
-                </div>
+  return (
+    <MobileLayout>
+      <div className="min-h-screen bg-background">
+        <div className="gradient-hero px-4 sm:px-6 pt-6 pb-12 text-white">
+          <div className="max-w-2xl mx-auto">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Go back"
+              onClick={() => navigate(-1)}
+              className="mb-3 text-white hover:bg-white/15 hover:text-white"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div className="flex items-center justify-between mb-4">
+              <h1 className="text-2xl font-extrabold tracking-tight">My Wallet</h1>
+              <div className="p-2.5 bg-white/15 rounded-xl">
+                <WalletIcon className="w-5 h-5" aria-hidden="true" />
+              </div>
             </div>
 
-            <div className="px-6 -mt-6">
-                <div className="flex gap-4 mb-8">
-                    <Button
-                        size="lg"
-                        className="flex-1 shadow-lg bg-background text-foreground hover:bg-accent"
-                        onClick={handleAddMoney}
-                    >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Add Money
-                    </Button>
-                    <Button
-                        size="lg"
-                        variant="outline"
-                        className="flex-1 shadow-lg bg-background hover:bg-accent"
-                        onClick={() => toast({ title: "Withdrawals disabled", description: "Minimum balance ₹1000 required" })}
-                    >
-                        <ArrowUpRight className="w-4 h-4 mr-2" />
-                        Withdraw
-                    </Button>
-                </div>
-
-                <h3 className="font-semibold mb-4 flex items-center gap-2">
-                    <History className="w-4 h-4" />
-                    Recent Transactions
-                </h3>
-
-                <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                        <Card key={i} className="p-4 flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center">
-                                    <Car className="w-4 h-4" />
-                                </div>
-                                <div>
-                                    <p className="font-medium">Parking Fee</p>
-                                    <p className="text-xs text-muted-foreground">Today, 2:30 PM</p>
-                                </div>
-                            </div>
-                            <p className="font-bold text-red-500">- ₹40.00</p>
-                        </Card>
-                    ))}
-                    <Card className="p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
-                                <Plus className="w-4 h-4" />
-                            </div>
-                            <div>
-                                <p className="font-medium">Wallet Top-up</p>
-                                <p className="text-xs text-muted-foreground">Yesterday</p>
-                            </div>
-                        </div>
-                        <p className="font-bold text-green-500">+ ₹500.00</p>
-                    </Card>
-                </div>
+            <div className="text-center py-2">
+              <p className="text-white/75 text-xs font-semibold uppercase tracking-wider">Available Balance</p>
+              <h2 className="text-4xl font-extrabold mt-1">₹{walletBalance.toFixed(2)}</h2>
             </div>
+          </div>
         </div>
-    );
-}
 
-// Helper component import fix
-import { Car } from 'lucide-react';
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 -mt-6 pb-12">
+          <div className="grid grid-cols-2 gap-3 mb-7">
+            <Button
+              size="lg"
+              disabled={isToppingUp}
+              className="h-12 rounded-xl shadow-md bg-card text-foreground hover:bg-secondary border border-border font-semibold"
+              onClick={handleAddMoney}
+            >
+              {isToppingUp ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin text-primary" aria-hidden="true" />
+              ) : (
+                <Plus className="w-4 h-4 mr-2 text-primary" aria-hidden="true" />
+              )}
+              {isToppingUp ? 'Adding...' : 'Add ₹500'}
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="h-12 rounded-xl shadow-md bg-card text-foreground hover:bg-secondary font-semibold"
+              onClick={() =>
+                toast({
+                  title: walletBalance >= 1000 ? 'Withdrawal Requested' : 'Minimum ₹1,000 Required',
+                  description:
+                    walletBalance >= 1000
+                      ? 'Bank transfer initiated. Expect funds within 24 hours.'
+                      : 'Minimum ₹1,000 balance required for bank withdrawal.',
+                })
+              }
+            >
+              <ArrowUpRight className="w-4 h-4 mr-2" aria-hidden="true" />
+              Withdraw
+            </Button>
+          </div>
+
+          <h3 className="font-bold text-base mb-3 flex items-center gap-2 text-foreground">
+            <History className="w-4 h-4 text-primary" aria-hidden="true" />
+            Recent Transactions
+          </h3>
+
+          <div className="space-y-3">
+            {walletTransactions.map((tx) => {
+              const isCredit = tx.type === 'credit';
+              return (
+                <Card key={tx.id} className="p-4 flex items-center justify-between rounded-2xl">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                        isCredit
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {isCredit ? <Plus className="w-4 h-4" aria-hidden="true" /> : <Car className="w-4 h-4" aria-hidden="true" />}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-foreground">{tx.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(tx.date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                      </p>
+                    </div>
+                  </div>
+                  <p
+                    className={`font-bold text-sm ${
+                      isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                    }`}
+                  >
+                    {isCredit ? '+' : '-'} ₹{tx.amount.toFixed(2)}
+                  </p>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </MobileLayout>
+  );
+}

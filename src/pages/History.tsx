@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, History as HistoryIcon, Car, Calendar, XCircle } from 'lucide-react';
+import { History as HistoryIcon, Car, Calendar, XCircle } from 'lucide-react';
 import { MobileLayout } from '@/components/layout/MobileLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -13,15 +12,7 @@ import { format } from 'date-fns';
 
 export default function HistoryPage() {
   const navigate = useNavigate();
-  const { history, setHistory, bookings, cancelBooking } = useParking();
-
-  useEffect(() => {
-    // Load history
-    const savedHistory = localStorage.getItem('parking_history');
-    if (savedHistory) {
-      setHistory(JSON.parse(savedHistory));
-    }
-  }, [setHistory]);
+  const { history, bookings, cancelBooking } = useParking();
 
   const upcomingBookings = bookings.filter(b => b.status === 'upcoming');
 
@@ -31,52 +22,33 @@ export default function HistoryPage() {
   return (
     <MobileLayout>
       {/* Header */}
-      <div className="gradient-hero text-primary-foreground px-6 pt-6 pb-6 relative overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.1 }}
-            className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-primary-foreground"
-          />
-        </div>
-
-        <div className="relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <h1 className="text-2xl font-bold">Parking History</h1>
-            <p className="text-primary-foreground/80 text-sm mt-1">
-              View all your past parking sessions
-            </p>
-          </motion.div>
+      <div className="gradient-hero text-primary-foreground px-4 sm:px-6 pt-6 pb-8">
+        <div className="max-w-2xl mx-auto">
+          <h1 className="text-2xl font-extrabold tracking-tight">Parking History</h1>
+          <p className="text-primary-foreground/80 text-sm mt-1">
+            View past sessions and upcoming reservations
+          </p>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="px-4 mb-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <Card className="p-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center">
-                <p className="text-2xl font-bold text-primary">{totalSessions}</p>
-                <p className="text-sm text-muted-foreground">Total Sessions</p>
-              </div>
-              <div className="text-center border-l border-border">
-                <p className="text-2xl font-bold text-success">₹{totalSpent.toFixed(0)}</p>
-                <p className="text-sm text-muted-foreground">Total Spent</p>
-              </div>
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 -mt-4 mb-6">
+        <Card className="p-4 rounded-2xl">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="text-center">
+              <p className="text-2xl font-extrabold text-primary">{totalSessions}</p>
+              <p className="text-xs font-medium text-muted-foreground">Total Sessions</p>
             </div>
-          </Card>
-        </motion.div>
+            <div className="text-center border-l border-border">
+              <p className="text-2xl font-extrabold text-emerald-600">₹{totalSpent.toFixed(0)}</p>
+              <p className="text-xs font-medium text-muted-foreground">Total Spent</p>
+            </div>
+          </div>
+        </Card>
       </div>
 
       {/* Tabs & Content */}
-      <div className="px-4 pb-20">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-12">
         <Tabs defaultValue="history" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="history">Past Sessions</TabsTrigger>

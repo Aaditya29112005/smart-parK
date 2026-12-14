@@ -44,11 +44,21 @@ export default function ManageSpots() {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        const capacity = parseInt(formCapacity, 10);
+        const price = parseInt(formPrice, 10);
+        if (!formName.trim() || Number.isNaN(capacity) || capacity <= 0 || Number.isNaN(price) || price < 0) {
+            toast({
+                title: "Invalid Input",
+                description: "Enter a valid zone name, positive capacity, and price.",
+                variant: "destructive",
+            });
+            return;
+        }
         const lotData: ParkingLot = {
             id: editingLot?.id || `lot_${Date.now()}`,
-            name: formName,
-            capacity: parseInt(formCapacity),
-            price: parseInt(formPrice),
+            name: formName.trim(),
+            capacity,
+            price,
             status: editingLot?.status || 'Active',
             address: editingLot?.address || 'Street Avenue, Pune',
             location: editingLot?.location || { lat: 18.5204, lng: 73.8567 }

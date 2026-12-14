@@ -8,6 +8,8 @@ import { Card } from '@/components/ui/card';
 import { useParking } from '@/contexts/ParkingContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { signOut } from '@/services/authService';
+import { ThemeSelector } from '@/components/ThemeToggle';
 
 const settingsItems = [
   { icon: User, label: 'Profile', description: 'Manage your account', action: '/settings/profile' },
@@ -24,8 +26,12 @@ export default function SettingsPage() {
 
   // Removed local auth check in favor of ProtectedRoute
 
-  const handleLogout = () => {
-    localStorage.removeItem('parking_user');
+  const handleLogout = async () => {
+    try {
+      await signOut();
+    } catch {
+      // Ignore if session already cleared
+    }
     setUser(null);
     toast({ title: 'Logged out successfully' });
     navigate('/auth');
@@ -38,56 +44,47 @@ export default function SettingsPage() {
   return (
     <MobileLayout>
       {/* Header */}
-      <div className="gradient-hero text-primary-foreground px-6 pt-6 pb-6 relative overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.1 }}
-            className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-primary-foreground"
-          />
-        </div>
-
-        <div className="relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <h1 className="text-2xl font-bold">Settings</h1>
-            <p className="text-primary-foreground/80 text-sm mt-1">
-              Manage your preferences
-            </p>
-          </motion.div>
+      <div className="gradient-hero text-primary-foreground px-4 sm:px-6 pt-6 pb-8">
+        <div className="max-w-2xl mx-auto">
+          <h1 className="text-2xl font-extrabold tracking-tight">Settings</h1>
+          <p className="text-primary-foreground/80 text-sm mt-1">
+            Manage your account, wallet, and preferences
+          </p>
         </div>
       </div>
 
       {/* User Card */}
-      <div className="px-4 mb-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <Card className="p-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center text-2xl text-primary-foreground font-bold">
-                {user?.email?.charAt(0).toUpperCase() || 'U'}
-              </div>
-              <div className="flex-1">
-                <p className="font-bold text-foreground capitalize">
-                  {user?.email?.split('@')[0] || 'User'}
-                </p>
-                <p className="text-sm text-muted-foreground">{user?.email}</p>
-              </div>
-              <div className="px-3 py-1 rounded-full bg-success/10 text-success text-xs font-medium">
-                Premium
-              </div>
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 -mt-4 mb-6">
+        <Card className="p-4 rounded-2xl">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center text-xl text-primary-foreground font-bold shrink-0">
+              {user?.email?.charAt(0).toUpperCase() || 'U'}
             </div>
-          </Card>
-        </motion.div>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-foreground capitalize truncate">
+                {user?.name || user?.email?.split('@')[0] || 'User'}
+              </p>
+              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+            </div>
+            <div className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shrink-0">
+              Verified
+            </div>
+          </div>
+        </Card>
       </div>
 
       {/* Settings List */}
-      <div className="px-4 space-y-3 pb-6">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 space-y-4 pb-8">
+        <Card className="p-4 rounded-2xl space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-semibold text-sm text-foreground">Appearance</p>
+              <p className="text-xs text-muted-foreground">Choose Light, Dark, or System theme</p>
+            </div>
+          </div>
+          <ThemeSelector />
+        </Card>
+
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -96,7 +93,7 @@ export default function SettingsPage() {
           <Card className="divide-y divide-border">
             {settingsItems.map((item, index) => (
               <motion.button
-                key={item.action}
+                key={item.label}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.2 + index * 0.05 }}

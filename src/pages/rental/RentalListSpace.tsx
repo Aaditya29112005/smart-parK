@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -10,10 +10,15 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { MapPolygonDrawer } from '@/components/rental/MapPolygonDrawer';
-import { RentalVehicleType, RentalParkingType, RentalFeature, PolygonPoint } from '@/types/rental';
+import { RentalVehicleType, RentalParkingType, RentalFeature, PolygonPoint, RentalListing } from '@/types/rental';
+import { useParking } from '@/contexts/ParkingContext';
+import { useToast } from '@/hooks/use-toast';
 
 export default function RentalListSpace() {
   const navigate = useNavigate();
+  const { user, addRentalListing } = useParking();
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Step 1 State: Location
@@ -68,6 +73,61 @@ export default function RentalListSpace() {
   };
 
   const handleFinishListing = () => {
+    const newListing: RentalListing = {
+      id: `rent-${Date.now()}`,
+      hostId: user?.id || 'hst-curr',
+      host: {
+        id: user?.id || 'hst-curr',
+        name: user?.name || 'Smart Park Host',
+        email: user?.email || 'host@smartpark.com',
+        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+        phone: '+91 98765 43210',
+        hostType: 'homeowner',
+        verificationStatus: 'verified',
+        rating: 5.0,
+        reviewsCount: 1,
+        totalRentalsCompleted: 0,
+        subscriptionTier: 'free',
+        bankDetailsConfigured: true,
+        joinedDate: new Date().toISOString().slice(0, 10),
+        responseRatePercent: 100,
+        responseTimeText: 'Within 10 mins',
+      },
+      title: locationForm.buildingName || 'Private Parking Space',
+      description: `Verified ${parkingType.replace(/_/g, ' ')} near ${locationForm.landmark}.`,
+      address: locationForm.address,
+      buildingName: locationForm.buildingName,
+      city: locationForm.city,
+      pincode: locationForm.pincode,
+      landmark: locationForm.landmark,
+      coordinates: { lat: locationForm.lat, lng: locationForm.lng },
+      boundaryPoints: polygonPoints.length >= 3 ? polygonPoints : undefined,
+      calculatedAreaSqFt: calculatedArea,
+      estimatedCapacity,
+      parkingType,
+      vehicleTypes: selectedVehicles.length > 0 ? selectedVehicles : ['car'],
+      images: imageUrls,
+      panorama360Url,
+      pricing,
+      features: selectedFeatures,
+      availability: {
+        availableDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        availableHoursStart: '00:00',
+        availableHoursEnd: '23:59',
+        minDurationHours: 1,
+        maxDurationDays: 30,
+        advanceBookingDaysWindow: 30,
+        cancellationPolicy,
+      },
+      isMonthlyEligible: true,
+      status: 'active',
+      createdAt: new Date().toISOString(),
+    };
+    addRentalListing(newListing);
+    toast({
+      title: 'Parking Space Published!',
+      description: `${newListing.title} is now listed on Smart Park Marketplace.`,
+    });
     navigate('/rental-parking/host/dashboard');
   };
 
@@ -245,7 +305,25 @@ export default function RentalListSpace() {
                 <Upload className="w-10 h-10 text-slate-400 mx-auto" />
                 <p className="text-xs font-bold text-slate-900">Upload Blueprint / Layout Image</p>
                 <p className="text-[11px] text-slate-500">Supports PNG, JPG, CAD drawings up to 15MB</p>
-                <Button className="bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold rounded-xl">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const preview = URL.createObjectURL(file);
+                      setImageUrls((prev) => [preview, ...prev]);
+                      toast({ title: 'Blueprint Attached', description: file.name });
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold rounded-xl"
+                >
                   Choose Image File
                 </Button>
               </Card>

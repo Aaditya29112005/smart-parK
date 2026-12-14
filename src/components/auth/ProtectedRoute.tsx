@@ -1,9 +1,10 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useParking } from '@/contexts/ParkingContext';
 import { Loader2 } from 'lucide-react';
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useParking();
+    const location = useLocation();
 
     if (isLoading) {
         return (
@@ -14,7 +15,8 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     }
 
     if (!user) {
-        return <Navigate to="/auth" replace />;
+        const redirect = encodeURIComponent(`${location.pathname}${location.search}`);
+        return <Navigate to={`/auth?redirect=${redirect}`} replace />;
     }
 
     return <>{children}</>;

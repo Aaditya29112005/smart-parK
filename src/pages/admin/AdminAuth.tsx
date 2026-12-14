@@ -1,25 +1,39 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Shield, Lock, User, ArrowRight, Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { useParking } from '@/contexts/ParkingContext';
 
 export default function AdminAuth() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const { toast } = useToast();
+    const { setUser } = useParking();
     const [isLoading, setIsLoading] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const timerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+        };
+    }, []);
+
+    const rawRedirect = searchParams.get('redirect');
+    const safeRedirect =
+        rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : null;
 
     const handleAdminLogin = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isLoading) return;
         setIsLoading(true);
 
-        // Mock Admin Login Logic
-        setTimeout(() => {
+        timerRef.current = window.setTimeout(() => {
             if (email === 'super@smartpark.com' && password === 'super123') {
                 const superUser = {
                     id: 'super-1',
@@ -28,14 +42,14 @@ export default function AdminAuth() {
                     role: 'super-admin' as const,
                     is_admin: true
                 };
-                localStorage.setItem('user', JSON.stringify(superUser));
                 localStorage.setItem('is_admin', 'true');
                 localStorage.setItem('is_super_admin', 'true');
+                setUser(superUser);
                 toast({
                     title: "Access Granted 💠",
                     description: "Welcome, Super Administrator. Global Domain active.",
                 });
-                navigate('/super-admin');
+                navigate(safeRedirect || '/super-admin');
             } else if (email === 'admin@smartpark.com' && password === 'admin123') {
                 const adminUser = {
                     id: 'admin-1',
@@ -43,24 +57,27 @@ export default function AdminAuth() {
                     name: 'Main Admin',
                     role: 'admin' as const,
                     is_admin: true,
-                    managedLocationId: '1' // Phoenix Market City
+                    managedLocationId: '1'
                 };
-                localStorage.setItem('user', JSON.stringify(adminUser));
                 localStorage.setItem('is_admin', 'true');
                 localStorage.removeItem('is_super_admin');
+                setUser(adminUser);
                 toast({
                     title: "Access Granted 🔐",
                     description: "Welcome to the Command Center, Administrator.",
                 });
-                navigate('/admin');
+                navigate(safeRedirect || '/admin');
             } else if (email === 'driver@smartpark.com' && password === 'driver123') {
                 const driverUser = {
                     id: 'd1',
                     email: 'driver@smartpark.com',
                     name: 'Rajesh Kumar',
                     role: 'driver' as const,
+                    is_valet: true,
                 };
-                localStorage.setItem('user', JSON.stringify(driverUser));
+                localStorage.removeItem('is_admin');
+                localStorage.removeItem('is_super_admin');
+                setUser(driverUser);
                 toast({
                     title: "Driver Link Established 🏎️",
                     description: "Welcome back. Accessing Mission Control...",
@@ -74,7 +91,7 @@ export default function AdminAuth() {
                 });
             }
             setIsLoading(false);
-        }, 1500);
+        }, 600);
     };
 
     return (

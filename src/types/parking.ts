@@ -1,5 +1,13 @@
 export type VehicleType = 'bike' | 'car' | 'truck';
-export type UserRole = 'driver' | 'admin' | 'super-admin' | 'user';
+export type UserRole = 'driver' | 'admin' | 'super-admin' | 'host' | 'user';
+
+export interface WalletTransaction {
+  id: string;
+  title: string;
+  amount: number;
+  type: 'credit' | 'debit';
+  date: string;
+}
 
 export interface User {
   id: string;
@@ -41,6 +49,7 @@ export interface ParkingLot {
   name: string;
   capacity: number;
   price: number;
+  dailyPrice?: number;
   status: 'Active' | 'Maintenance';
   address: string;
   location: { lat: number; lng: number };
@@ -56,6 +65,8 @@ export interface ParkingSession {
   user_id: string;
   vehicle_id: string;
   slot_id: string;
+  location_name?: string;
+  payment_method?: 'card' | 'upi' | 'cash' | 'wallet';
   start_time: string;
   end_time: string | null;
   amount: number | null;
@@ -84,9 +95,9 @@ export interface Booking {
 }
 
 export const VEHICLE_RATES: Record<VehicleType, number> = {
-  bike: 10,
-  car: 20,
-  truck: 30,
+  bike: 20,
+  car: 40,
+  truck: 60,
 };
 
 export const VEHICLE_ICONS: Record<VehicleType, string> = {

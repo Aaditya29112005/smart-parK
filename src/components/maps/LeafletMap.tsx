@@ -5,6 +5,7 @@ import L from 'leaflet';
 import { Button } from '@/components/ui/button';
 import { PopularTimesChart } from '@/components/parking/PopularTimesChart';
 import { ParkingLocation } from './MapboxMap'; // Re-using interface
+import { estimateRouteMetrics } from '@/lib/aiRecommendation';
 
 // Fix for default marker icons in React Leaflet
 // @ts-ignore
@@ -57,16 +58,24 @@ interface LeafletMapProps {
     demandWeights?: Record<string, number>;
 }
 
-// Component to handle map movement
+// Component to handle map movement only when target coordinates actually change
 function MapUpdater({ center, zoom }: { center: [number, number] | null, zoom: number }) {
     const map = useMap();
+    const lastCenterRef = React.useRef<string>('');
+    const lat = center?.[0];
+    const lng = center?.[1];
+
     useEffect(() => {
-        if (center) {
-            map.flyTo(center, zoom, {
-                duration: 2
-            });
+        if (lat !== undefined && lng !== undefined) {
+            const key = `${lat.toFixed(4)},${lng.toFixed(4)},${zoom}`;
+            if (lastCenterRef.current !== key) {
+                lastCenterRef.current = key;
+                map.flyTo([lat, lng], zoom, {
+                    duration: 1.5
+                });
+            }
         }
-    }, [center, zoom, map]);
+    }, [lat, lng, zoom, map]);
     return null;
 }
 
@@ -80,50 +89,52 @@ export function LeafletMap({
     showHeatmap = false,
     demandWeights = {}
 }: LeafletMapProps) {
-    const [tileStyle, setTileStyle] = React.useState<'dark' | 'satellite' | 'street'>('dark');
+    const [tileStyle, setTileStyle] = React.useState<'satellite' | 'street' | 'dark'>('satellite');
     const defaultPosition: [number, number] = [18.5204, 73.8567]; // Pune
     const center = userLocation ? [userLocation[0], userLocation[1]] as [number, number] : defaultPosition;
 
     const tileUrls = {
-        dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
         satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        street: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+        street: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        dark: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
     };
 
-    // Find selected location for path
+    // Compute optimal curved route waypoints and ETA to selected location
     const selectedLocProxy = locations.find(l => l.id === selectedLocationId);
-    const aiPath = userLocation && selectedLocProxy ? [
-        [userLocation[0], userLocation[1]],
-        // Mock intermediate point for "curve"
-        [
-            (userLocation[0] + selectedLocProxy.coordinates.lat) / 2 + 0.001,
-            (userLocation[1] + selectedLocProxy.coordinates.lng) / 2 - 0.001
-        ],
-        [selectedLocProxy.coordinates.lat, selectedLocProxy.coordinates.lng]
-    ] as [number, number][] : null;
+    const activeRoute = userLocation && selectedLocProxy
+        ? estimateRouteMetrics(
+            userLocation,
+            selectedLocProxy.coordinates.lat,
+            selectedLocProxy.coordinates.lng,
+            selectedLocProxy.distance
+        )
+        : null;
 
 
     return (
-        <div className="w-full h-full relative z-0">
-            {/* Map Style Selector Overlay */}
-            <div className="absolute top-20 right-4 z-[1000] bg-black/80 backdrop-blur-md border border-white/10 rounded-2xl p-1 flex gap-1 shadow-2xl">
+        <div className={`w-full h-full relative z-0 ${tileStyle === 'dark' ? 'bg-[#0b101b]' : 'bg-slate-100'}`}>
+            {/* Map Style Selector Overlay: Satellite -> Map -> Dark */}
+            <div className="absolute top-28 md:top-4 left-4 z-[900] bg-slate-900/90 backdrop-blur-md border border-white/15 rounded-2xl p-1 flex gap-1 shadow-xl">
                 <button
-                    onClick={() => setTileStyle('dark')}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase transition-all ${tileStyle === 'dark' ? 'bg-primary text-white' : 'text-slate-400 hover:text-white'}`}
-                >
-                    🌙 Dark
-                </button>
-                <button
+                    type="button"
                     onClick={() => setTileStyle('satellite')}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase transition-all ${tileStyle === 'satellite' ? 'bg-primary text-white' : 'text-slate-400 hover:text-white'}`}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${tileStyle === 'satellite' ? 'bg-primary text-white shadow-sm' : 'text-slate-300 hover:text-white'}`}
                 >
-                    🛰️ Satellite
+                    Satellite
                 </button>
                 <button
+                    type="button"
                     onClick={() => setTileStyle('street')}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase transition-all ${tileStyle === 'street' ? 'bg-primary text-white' : 'text-slate-400 hover:text-white'}`}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${tileStyle === 'street' ? 'bg-primary text-white shadow-sm' : 'text-slate-300 hover:text-white'}`}
                 >
-                    🗺️ Map
+                    Map
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setTileStyle('dark')}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${tileStyle === 'dark' ? 'bg-primary text-white shadow-sm' : 'text-slate-300 hover:text-white'}`}
+                >
+                    Dark
                 </button>
             </div>
 
@@ -147,16 +158,24 @@ export function LeafletMap({
 
                 {/* Map Tiles */}
                 <TileLayer
-                    attribution='&copy; OpenStreetMap contributors &copy; CARTO / Esri'
+                    key={tileStyle}
+                    attribution={tileStyle === 'satellite' ? '&copy; Esri World Imagery' : '&copy; OpenStreetMap contributors'}
                     url={tileUrls[tileStyle]}
+                    className={tileStyle === 'dark' ? 'dark-osm-tiles' : ''}
                 />
 
-                {/* AI Navigation Path */}
-                {aiPath && (
-                    <Polyline
-                        positions={aiPath}
-                        pathOptions={{ className: 'ai-path-glow' }}
-                    />
+                {/* AI Best Route Navigation Path */}
+                {activeRoute && (
+                    <>
+                        <Polyline
+                            positions={activeRoute.waypoints}
+                            pathOptions={{ color: '#1668FF', weight: 7, opacity: 0.28 }}
+                        />
+                        <Polyline
+                            positions={activeRoute.waypoints}
+                            pathOptions={{ color: '#1668FF', weight: 3.5, opacity: 0.95, dashArray: '8 6' }}
+                        />
+                    </>
                 )}
 
                 {/* User Location */}
@@ -210,13 +229,18 @@ export function LeafletMap({
                                 }}
                                 className="custom-popup"
                             >
-                                <div className="min-w-[210px] p-1">
-                                    <h3 className="font-bold text-base">{loc.name}</h3>
-                                    <p className="text-xs text-gray-500 mb-2">{loc.address}</p>
+                                <div className="min-w-[210px] p-1 text-foreground">
+                                    <h3 className="font-bold text-base text-foreground">{loc.name}</h3>
+                                    <p className="text-xs text-muted-foreground mb-2">{loc.address}</p>
                                     <div className="flex justify-between items-center mb-2">
                                         <span className="font-bold text-primary">₹{loc.pricing.hourly}/hr</span>
-                                        <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded font-semibold">{loc.availability.available} spots</span>
+                                        <span className="text-xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded font-semibold">{loc.availability.available} spots</span>
                                     </div>
+                                    {activeRoute && (
+                                        <p className="text-[11px] font-semibold text-primary mb-2">
+                                            Best Route: {activeRoute.routeKm} km • {activeRoute.etaMinutes} min ({activeRoute.trafficLabel})
+                                        </p>
+                                    )}
 
                                     <PopularTimesChart />
 

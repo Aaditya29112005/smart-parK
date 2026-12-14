@@ -1,496 +1,997 @@
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { useState, useMemo, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Car, Shield, Smartphone, Clock, ArrowRight, Star, ChevronDown, Check, Activity, Zap, Users, Globe, MapPin, Search as SearchIcon, QrCode, CreditCard } from 'lucide-react';
+import {
+  MapPin,
+  Search,
+  CheckCircle2,
+  ShieldCheck,
+  Clock,
+  Wallet,
+  Car,
+  Bike,
+  Truck,
+  Zap,
+  Star,
+  ArrowRight,
+  Building2,
+  QrCode,
+  Quote,
+  Sparkles,
+  Navigation,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useEffect, useRef, useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { BrandLogo } from '@/components/BrandLogo';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { useParking } from '@/contexts/ParkingContext';
+import { MOCK_PARKING_LOCATIONS } from '@/data/parkingLocations';
+import { getAirbnbParkingRecommendations } from '@/lib/aiRecommendation';
+import { VehicleType } from '@/types/parking';
+import {
+  gsap,
+  useGSAP,
+  ScrollTrigger,
+  SplitText,
+  ScrambleTextPlugin,
+  Flip,
+  Observer,
+  gsapScrollTo,
+} from '@/lib/gsapSetup';
+
+const FALLBACK_SPOT_IMAGE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23EDF2FA'/%3E%3Ccircle cx='100' cy='100' r='44' fill='%231668FF' opacity='0.14'/%3E%3Ctext x='100' y='115' font-family='sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%231668FF'%3EP%3C/text%3E%3C/svg%3E";
 
 export default function LandingPage() {
-    const navigate = useNavigate();
-    const heroRef = useRef(null);
-    const { scrollY } = useScroll();
+  const navigate = useNavigate();
+  const { slots, demandWeights } = useParking();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const heroCardRef = useRef<HTMLDivElement>(null);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
+  const [selectedCity, setSelectedCity] = useState<'Bengaluru' | 'Pune' | 'All'>('Bengaluru');
+  const [selectedVehicleType, setSelectedVehicleType] = useState<VehicleType>('car');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [quickEmail, setQuickEmail] = useState('');
 
-    // Parallax effects
-    const y1 = useTransform(scrollY, [0, 500], [0, 200]);
-    const y2 = useTransform(scrollY, [0, 500], [0, -150]);
-    const opacity = useTransform(scrollY, [0, 300], [1, 0]);
-    const scale = useTransform(scrollY, [0, 300], [1, 0.9]);
+  // Master GSAP choreography: ScrollTrigger progress, SplitText hero, ScrambleText telemetry, Observer parallax, & count-up stats
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
 
-    const [stats, setStats] = useState({ users: 12400, spots: 850, saving: 15 });
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        // 1. Scroll progress bar along top edge
+        gsap.to('.gsap-scroll-bar', {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.25,
+          },
+        });
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setStats(prev => ({
-                users: prev.users + Math.floor(Math.random() * 3),
-                spots: prev.spots + (Math.random() > 0.8 ? 1 : 0),
-                saving: prev.saving + (Math.random() > 0.9 ? 0.1 : 0)
-            }));
-        }, 3000);
-        return () => clearInterval(interval);
-    }, []);
+        // 2. Hero headline word-by-word SplitText reveal
+        const split = SplitText.create('.gsap-hero-title', { type: 'words' });
+        gsap.from(split.words, {
+          y: 24,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.055,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
 
-    return (
-        <div className="min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary selection:text-white">
-            {/* Global Progress Bar */}
-            <motion.div
-                className="fixed top-0 left-0 right-0 h-1 bg-primary z-[100] origin-left"
-                style={{ scaleX: useSpring(useTransform(scrollY, [0, 2000], [0, 1]), { stiffness: 100, damping: 30 }) }}
+        // 3. Telemetry ScrambleText entrance
+        gsap.to('.gsap-telemetry-code', {
+          duration: 1.1,
+          scrambleText: {
+            text: 'SYS.01 // AUTONOMOUS PARKING NETWORK',
+            chars: '01ABCDEF/',
+            revealDelay: 0.15,
+          },
+        });
+
+        // 4. Observer pointer micro-parallax on Hero aura glow
+        const glowEl = heroCardRef.current?.querySelector('.gsap-hero-glow');
+        if (heroCardRef.current && glowEl) {
+          const xTo = gsap.quickTo(glowEl, 'x', { duration: 0.6, ease: 'power3' });
+          const yTo = gsap.quickTo(glowEl, 'y', { duration: 0.6, ease: 'power3' });
+
+          Observer.create({
+            target: heroCardRef.current,
+            type: 'pointer',
+            onMove(self) {
+              const rect = heroCardRef.current?.getBoundingClientRect();
+              if (!rect || self.x === undefined || self.y === undefined) return;
+              const relX = (self.x - rect.left - rect.width / 2) * 0.12;
+              const relY = (self.y - rect.top - rect.height / 2) * 0.12;
+              xTo(relX);
+              yTo(relY);
+            },
+          });
+        }
+
+        // 5. Scroll-triggered stat counters (99%, 300+)
+        gsap.utils.toArray<HTMLElement>('.gsap-stat-counter').forEach((el) => {
+          const target = parseInt(el.dataset.target || '0', 10);
+          const suffix = el.dataset.suffix || '';
+          const obj = { val: 0 };
+          gsap.to(obj, {
+            val: target,
+            duration: 1.3,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 88%',
+              once: true,
+            },
+            onUpdate() {
+              el.textContent = `${Math.round(obj.val)}${suffix}`;
+            },
+          });
+        });
+
+        // 6. ScrollTrigger staggered reveals across feature & testimonial cards
+        gsap.utils.toArray<HTMLElement>('.gsap-reveal-group').forEach((group) => {
+          const items = group.querySelectorAll('.gsap-reveal-item');
+          if (items.length === 0) return;
+          gsap.from(items, {
+            y: 24,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.1,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: group,
+              start: 'top 84%',
+              once: true,
+            },
+          });
+        });
+      });
+
+      return () => mm.revert();
+    },
+    { scope: rootRef }
+  );
+
+  // Flip + Stagger transition whenever customer switches vehicle type (Car / Bike / SUV)
+  useGSAP(
+    () => {
+      if (flipStateRef.current) {
+        Flip.from(flipStateRef.current, {
+          duration: 0.45,
+          ease: 'power2.out',
+          stagger: 0.05,
+        });
+        flipStateRef.current = null;
+      } else {
+        gsap.fromTo(
+          '.gsap-ai-card',
+          { y: 12, opacity: 0.7 },
+          { y: 0, opacity: 1, duration: 0.35, stagger: 0.06, ease: 'power2.out', clearProps: 'transform,opacity' }
+        );
+      }
+    },
+    { scope: rootRef, dependencies: [selectedVehicleType, selectedCity] }
+  );
+
+  void ScrollTrigger;
+  void ScrambleTextPlugin;
+
+  const handleVehicleSwitch = (type: VehicleType) => {
+    flipStateRef.current = Flip.getState('.gsap-ai-card');
+    setSelectedVehicleType(type);
+  };
+
+  const landingAiPicks = useMemo(() => {
+    const cityCoords: Record<'Bengaluru' | 'Pune' | 'All', [number, number]> = {
+      Bengaluru: [12.9716, 77.5946],
+      Pune: [18.5204, 73.8567],
+      All: [12.9716, 77.5946],
+    };
+    const pool =
+      selectedCity === 'All'
+        ? MOCK_PARKING_LOCATIONS
+        : MOCK_PARKING_LOCATIONS.filter((l) => l.city === selectedCity);
+    return getAirbnbParkingRecommendations(
+      pool,
+      cityCoords[selectedCity],
+      { type: selectedVehicleType },
+      slots,
+      demandWeights
+    ).slice(0, 3);
+  }, [selectedCity, selectedVehicleType, slots, demandWeights]);
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    params.set('city', selectedCity);
+    params.set('vehicle', selectedVehicleType);
+    if (searchQuery.trim()) {
+      params.set('q', searchQuery.trim());
+    }
+    navigate(`/find-parking?${params.toString()}`);
+  };
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground transition-colors duration-200">
+      {/* GSAP ScrollTrigger Top Progress Bar */}
+      <div
+        aria-hidden="true"
+        className="gsap-scroll-bar fixed top-0 left-0 right-0 h-[3px] bg-blue-500 origin-left scale-x-0 z-[100] pointer-events-none"
+      />
+
+      {/* Architectural Top Bar */}
+      <header className="sticky top-0 z-50 bg-background/85 backdrop-blur-md border-b border-border">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => gsapScrollTo('#top', 0)}
+            className="flex items-center text-left rounded-lg"
+          >
+            <BrandLogo size="md" />
+          </button>
+
+          <nav
+            aria-label="Primary"
+            className="hidden md:flex items-center gap-1 bg-muted/70 p-1 rounded-full border border-border"
+          >
+            <button
+              type="button"
+              onClick={() => gsapScrollTo('#top', 0)}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold bg-card text-foreground shadow-sm border border-border/60"
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              onClick={() => gsapScrollTo('#ai-picks', 76)}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+            >
+              AI Picks
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/find-parking')}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Explore Map
+            </button>
+            <button
+              type="button"
+              onClick={() => gsapScrollTo('#specs', 76)}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Architecture
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/rental-parking')}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Rentals
+            </button>
+            <button
+              type="button"
+              onClick={() => gsapScrollTo('#reviews', 76)}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Reviews
+            </button>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/auth')}
+              className="rounded-full px-4 h-9 font-semibold text-xs"
+            >
+              Log In
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => navigate('/find-parking')}
+              className="rounded-full px-5 h-9 font-semibold text-xs shadow-sm"
+            >
+              Explore Spots
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main id="top" className="space-y-12 sm:space-y-16 pb-16">
+        {/* Hero Frame — Deep Dark-Blue-Black Gradient + Spec-Sheet Restraint */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
+          <div
+            ref={heroCardRef}
+            className="relative rounded-[1.75rem] gradient-midnight-blue text-white overflow-hidden border border-blue-950/60 dark:border-white/15 px-5 sm:px-10 pt-10 sm:pt-14 pb-10 sm:pb-12 shadow-2xl"
+          >
+            {/* Hairline Engineering Coordinate Grid */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 opacity-30 pointer-events-none"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
+                backgroundSize: '48px 48px',
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="gsap-hero-glow absolute -top-28 left-1/2 -translate-x-1/2 w-[540px] h-[240px] bg-[#1668FF]/25 blur-[120px] rounded-full pointer-events-none"
             />
 
-            {/* Navigation */}
-            <nav className="fixed top-0 left-0 right-0 z-[60] transition-all duration-300">
-                <div className="absolute inset-0 bg-background/60 backdrop-blur-xl border-b border-white/5" />
-                <div className="container mx-auto px-6 h-20 flex items-center justify-between relative z-10">
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center gap-3 group cursor-pointer"
-                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                    >
-                        <div className="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20 group-hover:rotate-12 transition-transform duration-500">
-                            <Car className="w-6 h-6" />
-                        </div>
-                        <span className="text-2xl font-black tracking-tighter bg-gradient-to-r from-primary via-purple-500 to-indigo-600 bg-clip-text text-transparent">
-                            SMART PARK
-                        </span>
-                    </motion.div>
-
-                    <div className="hidden lg:flex items-center gap-10">
-                        {['Features', 'How it Works', 'Pricing', 'Fleet'].map((item) => (
-                            <a key={item} href={`#${item.toLowerCase().replace(' ', '-')}`} className="text-sm font-bold text-muted-foreground hover:text-primary transition-colors uppercase tracking-widest">
-                                {item}
-                            </a>
-                        ))}
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                        <Button 
-                            variant="outline" 
-                            className="hidden sm:flex font-bold text-xs border-emerald-500/30 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-xl" 
-                            onClick={() => navigate('/rental-parking')}
-                        >
-                            🏠 Rental Marketplace
-                        </Button>
-                        <Button variant="ghost" className="hidden sm:flex font-bold text-sm uppercase tracking-widest" onClick={() => navigate('/auth')}>
-                            Operator Login
-                        </Button>
-                        <Button
-                            className="bg-primary hover:bg-primary/90 text-white font-black px-8 h-12 rounded-2xl shadow-xl shadow-primary/25 active:scale-95 transition-all text-xs uppercase tracking-[0.2em]"
-                            onClick={() => navigate('/auth')}
-                        >
-                            Get Started
-                        </Button>
-                    </div>
-                </div>
-            </nav>
-
-            {/* Hero Section */}
-            <section ref={heroRef} className="relative pt-40 pb-32 px-6">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(124,58,237,0.08),transparent_50%)]" />
-
-                {/* Animated Background Gradients */}
-                <motion.div
-                    style={{ y: y1 }}
-                    className="absolute top-20 right-[10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px] -z-10 animate-pulse"
-                />
-                <motion.div
-                    style={{ y: y2 }}
-                    className="absolute bottom-0 left-[5%] w-[400px] h-[400px] bg-indigo-500/10 rounded-full blur-[100px] -z-10"
-                />
-
-                <div className="container mx-auto">
-                    <div className="flex flex-col lg:flex-row items-center gap-20">
-                        <motion.div
-                            style={{ opacity, scale }}
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="flex-[1.2] space-y-10"
-                        >
-                            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-primary/5 border border-primary/10 text-primary text-[10px] font-black uppercase tracking-[0.2em] animate-bounce">
-                                <Zap className="w-3 h-3 fill-current" />
-                                Next-Gen Mobility OS
-                            </div>
-
-                            <h1 className="text-6xl md:text-8xl font-black leading-[0.95] tracking-tight text-slate-900">
-                                Parking Made <br />
-                                <span className="relative">
-                                    <span className="relative z-10 bg-gradient-to-r from-primary via-purple-600 to-indigo-600 bg-clip-text text-transparent italic">Effortless</span>
-                                    <motion.span
-                                        initial={{ width: 0 }}
-                                        animate={{ width: '100%' }}
-                                        transition={{ delay: 0.8, duration: 1 }}
-                                        className="absolute bottom-4 left-0 h-4 bg-primary/10 -rotate-1 z-0"
-                                    />
-                                </span>
-                            </h1>
-
-                            <p className="text-xl text-slate-500 leading-relaxed max-w-xl font-medium">
-                                Transform your urban journey with AI-driven spot recognition,
-                                real-time data visualizers, and seamless autonomous booking.
-                            </p>
-
-                            <div className="flex flex-col sm:flex-row gap-6">
-                                <Button
-                                    size="xl"
-                                    className="h-20 px-10 rounded-[2rem] bg-slate-900 hover:bg-slate-800 text-white shadow-2xl group overflow-hidden relative"
-                                    onClick={() => navigate('/auth')}
-                                >
-                                    <div className="relative z-10 flex items-center gap-3">
-                                        <span className="text-lg font-black uppercase tracking-widest">Identify Spots</span>
-                                        <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-primary transition-colors">
-                                            <ArrowRight className="w-5 h-5" />
-                                        </div>
-                                    </div>
-                                    <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                                </Button>
-
-                                <Button
-                                    size="xl"
-                                    variant="outline"
-                                    className="h-20 px-10 rounded-[2rem] border-2 border-slate-200 hover:border-primary/30 transition-all bg-white shadow-xl hover:shadow-primary/5 text-slate-600 hover:text-primary"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full border border-slate-100 flex items-center justify-center">
-                                            <Activity className="w-5 h-5" />
-                                        </div>
-                                        <span className="text-lg font-bold uppercase tracking-tighter">Watch System Demo</span>
-                                    </div>
-                                </Button>
-                            </div>
-
-                            {/* Trust Badge */}
-                            <div className="flex items-center gap-8 pt-8">
-                                <div className="space-y-1">
-                                    <p className="text-2xl font-black text-slate-900">{stats.users.toLocaleString()}+</p>
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Deployments</p>
-                                </div>
-                                <div className="w-px h-10 bg-slate-100" />
-                                <div className="space-y-1">
-                                    <p className="text-2xl font-black text-slate-900">{stats.spots}+</p>
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">AI Active Nodes</p>
-                                </div>
-                                <div className="w-px h-10 bg-slate-100" />
-                                <div className="flex -space-x-3">
-                                    {[1, 2, 3, 4].map(i => (
-                                        <div key={i} className="w-10 h-10 rounded-full border-4 border-white bg-slate-100 overflow-hidden shadow-sm">
-                                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i * 123}`} alt="User" />
-                                        </div>
-                                    ))}
-                                    <div className="w-10 h-10 rounded-full border-4 border-white bg-primary text-[10px] font-black text-white flex items-center justify-center shadow-md">
-                                        4.9⭐
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-
-                        <motion.div
-                            initial={{ opacity: 0, x: 50, rotate: 10 }}
-                            animate={{ opacity: 1, x: 0, rotate: 0 }}
-                            transition={{ delay: 0.4, type: "spring", damping: 20 }}
-                            className="flex-1 relative perspective-1000"
-                        >
-                            {/* Premium Phone Frame */}
-                            <div className="relative w-[320px] h-[660px] bg-slate-950 rounded-[3.5rem] p-3 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)] border border-slate-800">
-                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-7 bg-slate-950 rounded-b-3xl z-30" />
-
-                                <div className="w-full h-full bg-slate-50 rounded-[3rem] overflow-hidden relative border border-slate-200">
-                                    {/* Mock App Interface - High Fidelity */}
-                                    <div className="p-5 pt-12 space-y-6">
-                                        <div className="flex justify-between items-center">
-                                            <div>
-                                                <p className="text-[8px] font-black uppercase tracking-widest text-slate-400">Active Location</p>
-                                                <div className="flex items-center gap-1">
-                                                    <MapPin className="w-3 h-3 text-primary" />
-                                                    <span className="text-xs font-bold text-slate-900 underline underline-offset-4 decoration-primary/30">Cyber Hub, Gurgaon</span>
-                                                </div>
-                                            </div>
-                                            <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center">
-                                                <Activity className="w-4 h-4 text-slate-400" />
-                                            </div>
-                                        </div>
-
-                                        <div className="h-44 rounded-3xl bg-gradient-to-br from-primary via-purple-600 to-indigo-700 p-5 text-white flex flex-col justify-between shadow-lg shadow-primary/20">
-                                            <div className="flex justify-between items-start">
-                                                <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center">
-                                                    <Zap className="w-5 h-5 text-white" />
-                                                </div>
-                                                <span className="text-[8px] font-black uppercase tracking-[0.2em] bg-white/10 px-2 py-1 rounded-full backdrop-blur-sm">Real-time Sync</span>
-                                            </div>
-                                            <div className="space-y-1">
-                                                <p className="text-[10px] uppercase font-black tracking-widest opacity-70">Estimated Cost</p>
-                                                <p className="text-3xl font-black">₹45.00<span className="text-sm opacity-50 font-bold">/hr</span></p>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="h-32 rounded-3xl bg-white border border-slate-100 shadow-sm p-4 flex flex-col justify-between">
-                                                <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
-                                                    <Clock className="w-4 h-4" />
-                                                </div>
-                                                <p className="text-[10px] font-black text-slate-800 uppercase tracking-tighter">Fastest Entry</p>
-                                            </div>
-                                            <div className="h-32 rounded-3xl bg-white border border-slate-100 shadow-sm p-4 flex flex-col justify-between">
-                                                <div className="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600">
-                                                    <Shield className="w-4 h-4" />
-                                                </div>
-                                                <p className="text-[10px] font-black text-slate-800 uppercase tracking-tighter">Secure Zone</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="h-16 rounded-2xl bg-slate-900 flex items-center justify-center gap-3">
-                                            <QrCode className="w-4 h-4 text-white" />
-                                            <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Initiate Scan</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Floating High-Tech Cards */}
-                            <motion.div
-                                animate={{ y: [0, -15, 0], rotate: [0, 2, 0] }}
-                                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-                                className="absolute -top-10 -right-10 bg-white/80 backdrop-blur-xl p-5 rounded-3xl shadow-2xl border border-white/50 w-64"
-                            >
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-2xl bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner">
-                                        <Check className="w-6 h-6" />
-                                    </div>
-                                    <div>
-                                        <p className="font-black text-slate-900 tracking-tight">Mission Secured</p>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Entry Confirmed</p>
-                                    </div>
-                                </div>
-                            </motion.div>
-
-                            <motion.div
-                                animate={{ y: [0, 15, 0], rotate: [0, -2, 0] }}
-                                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                                className="absolute bottom-20 -left-20 bg-primary p-6 rounded-[2.5rem] shadow-2xl shadow-primary/30 w-56 text-white"
-                            >
-                                <Users className="w-8 h-8 mb-4 opacity-50" />
-                                <p className="text-xl font-black italic">"Game changer for urbanites."</p>
-                                <p className="text-[9px] font-black uppercase tracking-widest mt-2 opacity-60">Tech Daily Review</p>
-                            </motion.div>
-                        </motion.div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Live Operations Pulse */}
-            <div id="features" className="bg-slate-950 py-4 overflow-hidden relative border-y border-white/5 scroll-mt-24">
-                <div className="absolute inset-0 bg-primary/5 animate-pulse" />
-                <div className="flex items-center gap-20 animate-[marquee_40s_linear_infinite] whitespace-nowrap px-10">
-                    {[1, 2, 3, 4, 5, 6].map(i => (
-                        <div key={i} className="flex items-center gap-4 text-xs font-black uppercase tracking-[0.3em] text-white/40">
-                            <Activity className="w-4 h-4 text-primary" />
-                            <span>Node {i * 123} Online</span>
-                            <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]" />
-                            <span className="text-white/20">|</span>
-                            <span>Transaction Secured in {i * 10}ms</span>
-                        </div>
-                    ))}
-                </div>
+            {/* Top Technical Spec Telemetry Row */}
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-8 mb-8 border-b border-white/15 font-spec text-[11px] uppercase tracking-[0.14em] text-neutral-300">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span className="gsap-telemetry-code">SYS.01 // AUTONOMOUS PARKING NETWORK</span>
+              </div>
+              <div className="flex items-center gap-4">
+                <span>BLR 12.97°N · PNE 18.52°N</span>
+                <span className="text-white font-semibold">300+ ACTIVE HUBS</span>
+              </div>
             </div>
 
-            {/* Interactive Journey Section */}
-            <section id="how-it-works" className="py-32 bg-slate-50 relative overflow-hidden scroll-mt-20">
-                <div className="container mx-auto px-6 relative z-10">
-                    <div className="text-center max-w-3xl mx-auto mb-24">
-                        <div className="w-16 h-1 bg-primary mx-auto mb-8 rounded-full" />
-                        <h2 className="text-4xl md:text-5xl font-black mb-6 text-slate-900 tracking-tight uppercase">Operational Journey</h2>
-                        <p className="text-lg text-slate-500 font-medium">
-                            Experience the frictionless transition from city chaos to curated parking.
-                        </p>
-                    </div>
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="relative z-10 max-w-3xl mx-auto text-center space-y-5"
+            >
+              <h1 className="gsap-hero-title text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.06]">
+                Parking just got{' '}
+                <span className="font-editorial italic font-semibold text-[#F59E0B]">
+                  a lot simpler
+                </span>
+              </h1>
 
-                    <div className="grid md:grid-cols-4 gap-12 relative">
-                        {/* Connecting Line */}
-                        <div className="absolute top-1/4 left-0 w-full h-px bg-slate-200 hidden md:block" />
+              <p className="text-sm sm:text-base text-neutral-300 max-w-xl mx-auto leading-relaxed">
+                Explore live satellite parking hubs across Bengaluru and Pune, compare real-time bay
+                availability, and sign in only when you are ready to reserve.
+              </p>
 
-                        {[
-                            {
-                                icon: SearchIcon,
-                                step: "01",
-                                title: "Discovery",
-                                desc: "Our AI engine scans thousands of local nodes to find the optimal spot for your vehicle dimensions."
-                            },
-                            {
-                                icon: QrCode,
-                                step: "02",
-                                title: "Authentication",
-                                desc: "No tickets needed. A simple 0.5s camera scan verifies your identity and initiates the session."
-                            },
-                            {
-                                icon: Zap,
-                                step: "03",
-                                title: "Deployment",
-                                desc: "Real-time navigation takes you directly to your reserved slot with zero wait time."
-                            },
-                            {
-                                icon: CreditCard,
-                                step: "04",
-                                title: "Extraction",
-                                desc: "Drive out anytime. Our invisible payment rail handles the delta automatically."
-                            }
-                        ].map((feature, i) => (
-                            <motion.div
-                                key={i}
-                                initial={{ opacity: 0, y: 30 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true }}
-                                transition={{ delay: i * 0.1 }}
-                                className="relative group"
-                            >
-                                <div className="relative z-10 space-y-8 bg-white p-10 rounded-[3rem] border border-slate-100 shadow-xl group-hover:border-primary/20 transition-all group-hover:-translate-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <div className="w-16 h-16 rounded-[2rem] bg-slate-50 flex items-center justify-center text-slate-900 group-hover:bg-primary group-hover:text-white transition-all">
-                                            <feature.icon className="w-7 h-7" />
-                                        </div>
-                                        <span className="text-4xl font-black text-slate-100 group-hover:text-primary/10 transition-colors uppercase italic">{feature.step}</span>
-                                    </div>
-                                    <div>
-                                        <h3 className="text-xl font-black mb-4 text-slate-900 tracking-tight">{feature.title}</h3>
-                                        <p className="text-sm text-slate-500 leading-relaxed font-medium">{feature.desc}</p>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
+              {/* Floating Search Bar Widget */}
+              <form
+                onSubmit={handleHeroSearch}
+                className="mt-6 bg-card text-foreground rounded-2xl sm:rounded-full p-2 shadow-2xl border border-border flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-3xl mx-auto"
+              >
+                <div className="flex items-center gap-2 px-3.5 py-2 sm:py-0 sm:border-r border-border">
+                  <MapPin className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <select
+                    aria-label="Choose city"
+                    value={selectedCity}
+                    onChange={(e) => setSelectedCity(e.target.value as 'Bengaluru' | 'Pune' | 'All')}
+                    className="bg-transparent text-sm font-semibold text-foreground focus:outline-none cursor-pointer pr-2"
+                  >
+                    <option value="Bengaluru" className="bg-card text-foreground">Bengaluru</option>
+                    <option value="Pune" className="bg-card text-foreground">Pune</option>
+                    <option value="All" className="bg-card text-foreground">All Cities</option>
+                  </select>
                 </div>
-            </section>
 
-            {/* Smart Statistics Grid */}
-            <section id="pricing" className="py-24 bg-white scroll-mt-20">
-                <div className="container mx-auto px-6">
-                    <div className="grid lg:grid-cols-2 gap-10">
-                        <div className="p-12 rounded-[4rem] bg-slate-900 text-white relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 blur-[100px] -rotate-45" />
-                            <h2 className="text-4xl font-black mb-10 tracking-tighter leading-none">Environmental <br />Savings Protocol</h2>
-                            <div className="grid grid-cols-2 gap-8 relative z-10">
-                                <div className="space-y-2">
-                                    <p className="text-5xl font-black text-primary italic">-{stats.saving.toFixed(1)}%</p>
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Carbon Emission Delta</p>
-                                </div>
-                                <div className="space-y-2">
-                                    <p className="text-5xl font-black text-white">4.2M</p>
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Fuel Liters Retained</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div id="fleet" className="p-12 rounded-[4rem] bg-primary text-white flex flex-col justify-between scroll-mt-20">
-                            <div className="flex items-center gap-6">
-                                <Globe className="w-12 h-12 opacity-50" />
-                                <h2 className="text-3xl font-black tracking-tighter italic">Global Scalability</h2>
-                            </div>
-                            <p className="text-xl font-bold opacity-80 leading-relaxed max-w-sm">
-                                Deploying 150+ new nodes weekly across major Asian and European hubs.
-                            </p>
-                            <Button variant="secondary" className="w-fit h-14 px-8 rounded-2xl font-black text-primary uppercase tracking-widest mt-8">
-                                Partner with us
-                            </Button>
-                        </div>
-                    </div>
+                <div className="flex-1 flex items-center gap-2 px-3.5">
+                  <Search className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search mall, airport, landmark, or area..."
+                    aria-label="Search parking area or landmark"
+                    className="border-0 bg-transparent shadow-none h-10 px-0 text-sm focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground"
+                  />
                 </div>
-            </section>
 
-            {/* CTA Final Protocol */}
-            <section className="py-40 relative">
-                <div className="container mx-auto px-6">
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        className="bg-slate-950 rounded-[5rem] p-16 md:p-24 text-center text-white relative overflow-hidden shadow-[0_80px_100px_-20px_rgba(0,0,0,0.5)] border border-white/5"
-                    >
-                        {/* High-Tech Grid Pattern */}
-                        <div className="absolute inset-0 opacity-10"
-                            style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '40px 40px' }}
-                        />
+                <Button
+                  type="submit"
+                  className="h-11 px-6 rounded-xl sm:rounded-full font-bold text-sm shrink-0 shadow-md"
+                >
+                  Search Parking Space
+                </Button>
+              </form>
 
-                        <div className="relative z-10 max-w-3xl mx-auto space-y-12">
-                            <div className="inline-block px-6 py-2 rounded-full border border-white/10 bg-white/5 text-[10px] font-black uppercase tracking-[0.4em] text-primary">
-                                System Status: Operational
-                            </div>
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs text-neutral-300">
+                <button
+                  type="button"
+                  onClick={() => navigate('/find-parking')}
+                  className="inline-flex items-center gap-1.5 text-white hover:text-blue-300 font-semibold underline underline-offset-4"
+                >
+                  Open satellite &amp; dark map
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                <span className="text-neutral-600">/</span>
+                <button
+                  type="button"
+                  onClick={() => navigate('/rental-parking')}
+                  className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 font-semibold"
+                >
+                  <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Rent or list a private bay
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        </section>
 
-                            <h2 className="text-5xl md:text-7xl font-black tracking-tight leading-[0.9] italic">
-                                SECURE YOUR <br />SPACE IN THE FUTURE
-                            </h2>
+        {/* Architectural Split Metrics Matrix (adapts smoothly to Light & Dark) */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="grid md:grid-cols-12 border border-border rounded-3xl overflow-hidden bg-card shadow-sm">
+            <div className="md:col-span-6 gradient-midnight-blue text-white p-7 sm:p-9 flex flex-col justify-between gap-5">
+              <div className="space-y-2">
+                <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-blue-200">
+                  01 // LIVE DISCOVERY
+                </p>
+                <p className="text-xl sm:text-2xl font-bold leading-snug">
+                  Nearby parking bays with transparent hourly, daily, and monthly pricing.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <Button
+                  onClick={() => navigate('/find-parking')}
+                  className="rounded-full bg-white text-[#0f365c] hover:bg-slate-100 font-bold text-xs px-5 h-9"
+                >
+                  Explore Live Map
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate('/rental-parking/search')}
+                  className="rounded-full text-white hover:bg-white/15 hover:text-white font-semibold text-xs px-4 h-9 border border-white/25"
+                >
+                  Browse Rental Bays
+                </Button>
+              </div>
+            </div>
 
-                            <p className="text-lg text-white/50 font-medium max-w-xl mx-auto leading-relaxed">
-                                Join the network and experience the absolute apex of smart city infrastructure.
-                            </p>
-
-                            <div className="flex flex-col sm:flex-row items-center justify-center gap-8">
-                                <Button
-                                    size="xl"
-                                    className="h-20 px-12 rounded-3xl bg-primary hover:bg-primary/90 text-white font-black text-lg uppercase tracking-widest shadow-2xl shadow-primary/20 active:scale-95 transition-all"
-                                    onClick={() => navigate('/auth')}
-                                >
-                                    Initiate Deployment
-                                </Button>
-                                <div className="flex items-center gap-4 text-xs font-black uppercase tracking-widest text-white/40">
-                                    <Shield className="w-5 h-5 text-primary" />
-                                    No Subscription Required
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
+            <div className="md:col-span-6 bg-muted/60 grid grid-cols-2 divide-x divide-border">
+              <div className="p-7 sm:p-9 flex flex-col justify-between gap-3">
+                <span className="font-spec text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  TELEMETRY ACCURACY
+                </span>
+                <div>
+                  <p
+                    className="gsap-stat-counter text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight tabular-nums"
+                    data-target="99"
+                    data-suffix="%"
+                  >
+                    99%
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                    Real-time bay availability &amp; floor status
+                  </p>
                 </div>
-            </section>
+              </div>
+              <div className="p-7 sm:p-9 flex flex-col justify-between gap-3">
+                <span className="font-spec text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  VERIFIED NODES
+                </span>
+                <div>
+                  <p
+                    className="gsap-stat-counter text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight tabular-nums"
+                    data-target="300"
+                    data-suffix="+"
+                  >
+                    300+
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                    Active hubs across Bengaluru &amp; Pune
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-            {/* Footer Advanced */}
-            <footer className="bg-white border-t border-slate-100 py-20 relative z-10">
-                <div className="container mx-auto px-6">
-                    <div className="grid md:grid-cols-4 gap-16 mb-20">
-                        <div className="col-span-2 space-y-8">
-                            <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center text-white">
-                                    <Car className="w-7 h-7" />
-                                </div>
-                                <span className="text-2xl font-black tracking-tighter text-slate-900">SMART PARK™</span>
-                            </div>
-                            <p className="text-slate-500 font-medium max-w-sm leading-relaxed">
-                                Redefining the intersection of urban mobility and spatial intelligence.
-                                Built for the cities of 2030, today.
-                            </p>
-                        </div>
+        {/* Interactive Airbnb-Style AI Top Picks Showcase */}
+        <section id="ai-picks" className="max-w-6xl mx-auto px-4 sm:px-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-border">
+            <div>
+              <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-primary font-semibold flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                AI CURATED PICKS · {selectedCity.toUpperCase()}
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground mt-1">
+                Best parking place, route &amp; slot for your ride
+              </h2>
+            </div>
 
-                        {['Platform', 'Company'].map(title => (
-                            <div key={title} className="space-y-6">
-                                <h4 className="text-sm font-black uppercase tracking-[0.2em] text-slate-900">{title}</h4>
-                                <ul className="space-y-4">
-                                    {['System Logs', 'Nodes', 'Security', 'Privacy'].map(link => (
-                                        <li key={link}>
-                                            <a href="#" className="text-sm font-bold text-slate-400 hover:text-primary transition-colors underline-offset-4 hover:underline">{link}</a>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ))}
+            <div className="inline-flex items-center p-1 rounded-full bg-muted border border-border self-start sm:self-auto">
+              {[
+                { id: 'car' as VehicleType, label: 'Car', icon: Car },
+                { id: 'bike' as VehicleType, label: 'Bike', icon: Bike },
+                { id: 'truck' as VehicleType, label: 'SUV / Van', icon: Truck },
+              ].map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => handleVehicleSwitch(v.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${
+                    selectedVehicleType === v.id
+                      ? 'bg-card text-foreground shadow-sm border border-border'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <v.icon className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-5">
+            {landingAiPicks.map((rec) => (
+              <div
+                key={rec.location.id}
+                data-flip-id={`ai-pick-${rec.location.id}`}
+                onClick={() => {
+                  sessionStorage.setItem('pending_booking_location_id', rec.location.id);
+                  navigate(`/find-parking?city=${selectedCity}&vehicle=${selectedVehicleType}`);
+                }}
+                className="gsap-ai-card group rounded-3xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-card-hover transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div>
+                  <div className="relative h-44 bg-muted overflow-hidden">
+                    <img
+                      src={rec.location.image || FALLBACK_SPOT_IMAGE}
+                      alt={rec.location.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = FALLBACK_SPOT_IMAGE;
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-1 rounded-full bg-white text-slate-900 text-[11px] font-extrabold shadow-md inline-flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-[#1668FF]" aria-hidden="true" />
+                        {rec.badge}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-slate-900/85 text-white text-[11px] font-bold">
+                        {rec.matchScore}% Match
+                      </span>
+                    </div>
+                    <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-white">
+                      <span className="text-xs font-bold inline-flex items-center gap-1 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                        <Navigation className="w-3 h-3 text-blue-300" aria-hidden="true" />
+                        {rec.route.routeKm} km • {rec.route.etaMinutes} min
+                      </span>
+                      <span className="text-xs font-bold inline-flex items-center gap-1 bg-black/55 backdrop-blur-sm px-2 py-1 rounded-full">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+                        {rec.location.rating.toFixed(1)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-5 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="font-extrabold text-base text-foreground truncate">{rec.location.name}</h3>
+                        <p className="text-xs text-muted-foreground truncate mt-0.5">{rec.location.address}</p>
+                      </div>
+                      <p className="text-base font-extrabold text-primary shrink-0">
+                        ₹{rec.location.pricing.hourly}
+                        <span className="text-[11px] font-medium text-muted-foreground">/hr</span>
+                      </p>
                     </div>
 
-                    <div className="pt-12 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-6">
-                        <p className="text-xs font-black uppercase tracking-widest text-slate-400">© 2024 SMART PARK SOLUTIONS LTD. ALL RIGHTS SECURED.</p>
-                        <div className="flex gap-10">
-                            {['X', 'INSTAGRAM', 'LINKEDIN'].map(social => (
-                                <a key={social} href="#" className="text-[10px] font-black text-slate-900 hover:text-primary transition-colors tracking-widest">{social}</a>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </footer>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{rec.reason}</p>
 
-            <style>{`
-                html {
-                    scroll-behavior: smooth;
-                }
-                @keyframes marquee {
-                    0% { transform: translateX(0); }
-                    100% { transform: translateX(-50%); }
-                }
-                .perspective-1000 {
-                    perspective: 1000px;
-                }
-            `}</style>
+                    {rec.bestSlot && (
+                      <div className="p-2.5 rounded-xl bg-primary/[0.06] border border-primary/20 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-foreground inline-flex items-center gap-1.5 truncate">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                          Best Slot: <strong className="text-primary">{rec.bestSlot.slot.name}</strong>
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-card border border-border text-foreground shrink-0">
+                          {rec.bestSlot.badges[0] || 'Optimal'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5">
+                  <Button className="w-full h-10 rounded-xl font-bold text-xs">
+                    Inspect Route &amp; Reserve {rec.bestSlot ? `Slot ${rec.bestSlot.slot.name}` : 'Bay'}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Focus Industries-Inspired Hairline Spec-Sheet Grid */}
+        <section id="specs" className="max-w-6xl mx-auto px-4 sm:px-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-border">
+            <div>
+              <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-primary font-semibold">
+                02 // SYSTEM CAPABILITIES
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground mt-1">
+                Engineered for frictionless urban parking
+              </h2>
+            </div>
+            <p className="font-spec text-xs text-muted-foreground">
+              LIGHT &amp; DARK READY · ZERO LOGIN TO BROWSE
+            </p>
+          </div>
+
+          <div className="gsap-reveal-group grid md:grid-cols-3 border border-border rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-border bg-card shadow-sm">
+            {[
+              {
+                index: '01',
+                icon: Wallet,
+                title: 'Affordable city parking',
+                desc: 'Compare hourly, daily, and monthly rates upfront starting from ₹20/hr.',
+                bullets: ['Real-time availability & prices', 'No hidden gate surcharges'],
+              },
+              {
+                index: '02',
+                icon: ShieldCheck,
+                title: 'Contactless QR entry',
+                desc: 'No paper tickets or key handovers—scan at the gate and keep your keys.',
+                bullets: ['Instant QR digital permit', '24/7 CCTV & security specs'],
+              },
+              {
+                index: '03',
+                icon: Clock,
+                title: '24-hour smart access',
+                desc: 'Reserve ahead for malls, airports, or events and extend anytime on mobile.',
+                bullets: ['Immediate booking confirmation', 'AR guide to your parked bay'],
+              },
+            ].map((feature) => (
+              <div key={feature.index} className="gsap-reveal-item p-6 sm:p-7 space-y-5 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                      <feature.icon className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <span className="font-spec text-xs font-semibold text-muted-foreground">
+                      SPEC // {feature.index}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg font-extrabold text-foreground">{feature.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
+                  </div>
+                </div>
+
+                <ul className="space-y-2 pt-3 border-t border-border text-xs font-medium text-muted-foreground">
+                  {feature.bullets.map((b) => (
+                    <li key={b} className="flex items-center gap-2 text-foreground/90">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Split Solution + Mobile Preview */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-2">
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-primary font-semibold">
+                03 // DRIVER WORKFLOW
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
+                The solution to your parking problems
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-lg">
+                Browse freely on satellite, street, or dark maps, filter for EV chargers or covered
+                bays, and sign in with Google or email only when you’re ready to book.
+              </p>
+
+              <ul className="space-y-3 text-sm font-medium text-foreground/90">
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  Satellite, Street Map &amp; Dark Map layers built in
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  360° gate previews &amp; indoor floor availability
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  Instant checkout via Card, UPI, Wallet, or Cash
+                </li>
+              </ul>
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => navigate('/find-parking')}
+                  className="rounded-full px-6 h-11 font-semibold"
+                >
+                  Explore Live Map
+                </Button>
+                <Button
+                  onClick={() => navigate('/rental-parking')}
+                  className="rounded-full px-6 h-11 font-semibold"
+                >
+                  Host or Rent a Bay
+                </Button>
+              </div>
+            </div>
+
+            {/* Mobile App Preview on Theme-Adaptive Ice-Slate / Raised Dark Container */}
+            <div className="lg:col-span-6 flex justify-center">
+              <div className="w-full max-w-md rounded-3xl bg-muted border border-border p-6 sm:p-8 flex justify-center">
+                <div className="w-[290px] bg-card text-foreground rounded-[2.2rem] border-4 border-foreground/80 p-4 shadow-xl space-y-4">
+                  <div className="rounded-2xl gradient-midnight-blue text-white p-4 space-y-2 shadow-md">
+                    <div className="flex items-center justify-between text-[11px] text-blue-200">
+                      <span>Smart Park Balance</span>
+                      <span className="bg-white/20 px-2 py-0.5 rounded-full font-semibold">Active</span>
+                    </div>
+                    <p className="text-2xl font-extrabold tabular-nums">₹1,250.00</p>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    {[
+                      { icon: Car, label: 'Car', active: true },
+                      { icon: Bike, label: 'Bike', active: false },
+                      { icon: Truck, label: 'SUV', active: false },
+                      { icon: Zap, label: 'EV', active: false },
+                    ].map((v) => (
+                      <div
+                        key={v.label}
+                        className={`p-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 ${
+                          v.active
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-muted text-muted-foreground border-border'
+                        }`}
+                      >
+                        <v.icon className="w-4 h-4" aria-hidden="true" />
+                        <span>{v.label}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-2xl bg-primary/10 h-28 p-3 relative overflow-hidden border border-primary/20 flex flex-col justify-between">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-foreground bg-card px-2.5 py-0.5 rounded-full shadow-sm border border-border">
+                        Indiranagar Hub
+                      </span>
+                      <span className="text-[11px] font-bold text-primary-foreground bg-primary px-2 py-0.5 rounded-full">
+                        ₹40/hr
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-foreground font-semibold">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                        0.6 km away
+                      </span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                        18 slots free
+                      </span>
+                    </div>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    onClick={() => navigate('/find-parking')}
+                    className="w-full h-9 rounded-xl text-xs font-semibold gap-1.5"
+                  >
+                    <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                    Preview Live Map
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Testimonials Section */}
+        <section id="reviews" className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+          <div className="text-center space-y-2">
+            <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-primary font-semibold">
+              04 // DRIVER FEEDBACK
+            </p>
+            <h2 className="text-3xl font-extrabold text-foreground tracking-tight">
+              What our drivers say
+            </h2>
+          </div>
+
+          <div className="gsap-reveal-group grid md:grid-cols-3 border border-border rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-border bg-card shadow-sm">
+            {[
+              {
+                name: 'Rohan Kulkarni',
+                role: 'Daily Commuter, Bengaluru',
+                quote:
+                  'Seeing exact available spots before leaving home saves me 20 minutes every morning near Indiranagar.',
+              },
+              {
+                name: 'Ananya Deshmukh',
+                role: 'Weekend Shopper, Pune',
+                quote:
+                  'The QR gate entry and automatic UPI receipt made mall parking completely effortless.',
+              },
+              {
+                name: 'Vikram Nair',
+                role: 'Driveway Host',
+                quote:
+                  'Listing my unused apartment bay took five minutes and covers my monthly maintenance.',
+              },
+            ].map((review) => (
+              <div key={review.name} className="gsap-reveal-item p-6 sm:p-7 space-y-4 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                    <Quote className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{review.quote}</p>
+                </div>
+
+                <div className="pt-3 border-t border-border flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-bold text-foreground">{review.name}</p>
+                    <p className="text-xs text-muted-foreground">{review.role}</p>
+                  </div>
+                  <div className="flex items-center gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Dark Blue Black Gradient Bottom CTA Banner */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="rounded-3xl gradient-midnight-blue border border-blue-950/60 text-white p-8 sm:p-12 grid md:grid-cols-12 gap-8 items-center shadow-xl">
+            <div className="md:col-span-7 space-y-4">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Be part of the future of smart parking today
+              </h2>
+              <p className="text-sm sm:text-base text-blue-100 max-w-lg">
+                Explore live satellite parking hubs right now, or sign in with Google to reserve
+                your bay in one click.
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = quickEmail.trim();
+                  navigate(
+                    trimmed
+                      ? `/auth?redirect=/find-parking&email=${encodeURIComponent(trimmed)}`
+                      : '/find-parking'
+                  );
+                }}
+                className="flex flex-col sm:flex-row gap-2.5 max-w-md pt-1"
+              >
+                <Input
+                  type="email"
+                  value={quickEmail}
+                  onChange={(e) => setQuickEmail(e.target.value)}
+                  placeholder="Enter your email to get started"
+                  aria-label="Email address"
+                  className="h-11 rounded-full bg-white text-slate-900 border-0 px-5 placeholder:text-slate-500"
+                />
+                <Button
+                  type="submit"
+                  className="h-11 px-6 rounded-full bg-[#1b4b72] hover:bg-[#235e8f] text-white font-semibold shrink-0"
+                >
+                  Get Started
+                </Button>
+              </form>
+            </div>
+
+            <div className="md:col-span-5 flex md:justify-end">
+              <div className="bg-white/10 border border-white/20 rounded-2xl p-5 w-full max-w-xs space-y-3 backdrop-blur-md">
+                <div className="flex items-center justify-between">
+                  <span className="font-spec text-[11px] font-bold uppercase tracking-wider text-blue-200">
+                    Instant Access
+                  </span>
+                  <span className="text-xs font-bold bg-emerald-400/20 text-emerald-100 px-2.5 py-0.5 rounded-full">
+                    Free to Explore
+                  </span>
+                </div>
+                <p className="text-sm font-medium text-white">
+                  Browse Bengaluru &amp; Pune parking maps before creating an account.
+                </p>
+                <Button
+                  onClick={() => navigate('/find-parking')}
+                  className="w-full h-10 rounded-xl bg-white text-[#0f365c] hover:bg-slate-100 font-bold text-xs"
+                >
+                  Open Interactive Map
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Architectural Dark Footer */}
+      <footer className="bg-[#0C0C0C] text-neutral-300 py-12 px-4 sm:px-6 border-t border-white/10">
+        <div className="max-w-6xl mx-auto grid sm:grid-cols-2 md:grid-cols-4 gap-8 pb-10 border-b border-white/10">
+          <div className="space-y-3">
+            <BrandLogo size="md" textClassName="text-white" />
+            <p className="text-xs text-neutral-400 leading-relaxed max-w-xs">
+              Smart urban parking discovery, instant slot booking, and peer-to-peer space rentals.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-spec text-[11px] font-bold uppercase tracking-wider text-white">
+              Explore
+            </h3>
+            <ul className="space-y-2 text-xs">
+              <li>
+                <button type="button" onClick={() => navigate('/find-parking')} className="hover:text-white">
+                  Live Parking Map
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate('/search')} className="hover:text-white">
+                  Filter Parking Hubs
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate('/rental-parking')} className="hover:text-white">
+                  Rental Marketplace
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-spec text-[11px] font-bold uppercase tracking-wider text-white">
+              Rentals
+            </h3>
+            <ul className="space-y-2 text-xs">
+              <li>
+                <button type="button" onClick={() => navigate('/rental-parking/events')} className="hover:text-white">
+                  Event Parking
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate('/rental-parking/monthly')} className="hover:text-white">
+                  Monthly Subscriptions
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate('/rental-parking/host/create')} className="hover:text-white">
+                  List Your Space
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-spec text-[11px] font-bold uppercase tracking-wider text-white">
+              Account
+            </h3>
+            <ul className="space-y-2 text-xs">
+              <li>
+                <button type="button" onClick={() => navigate('/auth')} className="hover:text-white">
+                  Driver Sign In
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate('/rental-parking/auth')} className="hover:text-white">
+                  Host Portal
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate('/admin/login')} className="hover:text-white">
+                  Operator Login
+                </button>
+              </li>
+            </ul>
+          </div>
         </div>
-    );
+
+        <div className="max-w-6xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
+          <p>© {new Date().getFullYear()} Smart Park. All rights reserved.</p>
+          <p className="font-spec text-[11px]">SYS.STATUS // OPERATIONAL</p>
+        </div>
+      </footer>
+    </div>
+  );
 }
