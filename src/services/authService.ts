@@ -103,8 +103,12 @@ export async function signOut() {
     if (error) throw error;
 }
 
-// Get current user
+// Get current user (checking local/URL session first for instant OAuth callback hydration)
 export async function getCurrentUser(): Promise<AuthUser | null> {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+        return mapSupabaseUser(session.user);
+    }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
     return mapSupabaseUser(user);

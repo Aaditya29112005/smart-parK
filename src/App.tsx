@@ -11,6 +11,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminProtectedRoute from "./components/auth/AdminProtectedRoute";
 import DriverProtectedRoute from "./components/auth/DriverProtectedRoute";
+import { OAuthCallbackHandler } from "./components/auth/OAuthCallbackHandler";
 import { AIChatbot } from "@/components/ai/AIChatbot";
 
 // Route-level code splitting for fast initial load and lean bundles
@@ -77,6 +78,7 @@ const App = () => (
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <OAuthCallbackHandler />
               <Suspense fallback={<RouteLoader />}>
                 <Routes>
                   <Route path="/" element={<Landing />} />

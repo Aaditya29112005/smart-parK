@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { gsap, useGSAP, ScrambleTextPlugin } from '@/lib/gsapSetup';
 import {
@@ -53,17 +53,40 @@ export default function HomePage() {
       if (isLoading) return;
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('.gsap-home-card', {
-          y: 16,
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+        tl.from('.gsap-home-hero', {
+          y: 12,
           opacity: 0,
           duration: 0.45,
-          stagger: 0.07,
-          ease: 'power2.out',
           clearProps: 'transform,opacity',
-        });
+        })
+          .from(
+            '.gsap-home-card',
+            {
+              y: 16,
+              opacity: 0,
+              duration: 0.48,
+              stagger: 0.055,
+              clearProps: 'transform,opacity',
+            },
+            '-=0.25'
+          )
+          .from(
+            '.gsap-home-section',
+            {
+              y: 18,
+              opacity: 0,
+              duration: 0.5,
+              stagger: 0.08,
+              clearProps: 'transform,opacity',
+            },
+            '-=0.3'
+          );
+
         if (activeSession) {
           gsap.to('.gsap-active-label', {
-            duration: 0.8,
+            duration: 0.85,
             scrambleText: { text: 'ACTIVE PARKING SESSION', chars: '01ABCDEF' },
           });
         }
@@ -108,7 +131,7 @@ export default function HomePage() {
       <div ref={homeContainerRef}>
       {/* Clean Hero Header */}
       <div className="gradient-hero text-white px-4 sm:px-6 pt-6 pb-8">
-        <div className="max-w-4xl mx-auto space-y-5">
+        <div className="gsap-home-hero max-w-4xl mx-auto space-y-5">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold text-white/75">Welcome back</p>
@@ -171,7 +194,7 @@ export default function HomePage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-8">
         {/* Conditional Active Session Banner (only shown when active) */}
         {activeSession && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="gsap-home-section">
             <Card
               onClick={() => navigate('/parking')}
               className="p-4 sm:p-5 rounded-2xl border-emerald-500/30 bg-emerald-500/10 cursor-pointer hover:shadow-md transition-all"
@@ -196,7 +219,7 @@ export default function HomePage() {
                 </Button>
               </div>
             </Card>
-          </motion.div>
+          </div>
         )}
 
         {/* Quick Actions Grid */}
@@ -252,7 +275,7 @@ export default function HomePage() {
         {topSpot && (
           <Card
             onClick={() => navigate('/find-parking')}
-            className="p-4 sm:p-5 rounded-2xl border-primary/20 bg-primary/[0.03] hover:bg-primary/[0.06] cursor-pointer transition-colors"
+            className="gsap-home-section p-4 sm:p-5 rounded-2xl border-primary/20 bg-primary/[0.03] hover:bg-primary/[0.06] cursor-pointer transition-colors"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm">
@@ -279,7 +302,7 @@ export default function HomePage() {
 
         {/* Scheduled Bookings */}
         {upcomingBookings.length > 0 && (
-          <section className="space-y-3">
+          <section className="gsap-home-section space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold text-foreground tracking-tight">Upcoming Bookings</h2>
               <Button variant="ghost" size="sm" onClick={() => navigate('/history')} className="text-primary text-xs font-semibold">
@@ -302,7 +325,7 @@ export default function HomePage() {
         )}
 
         {/* My Vehicles */}
-        <section className="space-y-3">
+        <section className="gsap-home-section space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-extrabold text-foreground tracking-tight">My Vehicles</h2>
@@ -352,7 +375,7 @@ export default function HomePage() {
         </section>
 
         {/* Recent Activity */}
-        <section className="space-y-3">
+        <section className="gsap-home-section space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold text-foreground tracking-tight">Recent Sessions</h2>
             <Button

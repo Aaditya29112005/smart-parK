@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Sparkles, Navigation, Star, MapPin, Car, Bike, Truck, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { AIRecommendation } from '@/lib/aiRecommendation';
 import { VehicleType } from '@/types/parking';
 import { cn } from '@/lib/utils';
+import { gsap, useGSAP } from '@/lib/gsapSetup';
 
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23EDF2FA'/%3E%3Ccircle cx='100' cy='100' r='44' fill='%231668FF' opacity='0.14'/%3E%3Ctext x='100' y='115' font-family='sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%231668FF'%3EP%3C/text%3E%3C/svg%3E";
@@ -34,13 +36,39 @@ export function AIRecommendationDeck({
   onBookBestSlot,
   compact = false,
 }: AIRecommendationDeckProps) {
+  const deckRef = useRef<HTMLDivElement>(null);
+  const topLocationId = recommendations[0]?.location.id ?? '';
+
+  useGSAP(
+    () => {
+      if (recommendations.length === 0) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          '.gsap-deck-card',
+          { y: 10, opacity: 0.45 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.4,
+            stagger: 0.06,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          }
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: deckRef, dependencies: [selectedVehicleType, topLocationId] }
+  );
+
   if (recommendations.length === 0) return null;
 
   const topPick = recommendations[0];
   const runnerUps = recommendations.slice(1, 3);
 
   return (
-    <div className="space-y-3">
+    <div ref={deckRef} className="space-y-3">
       {/* Section Header + Vehicle Selector */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
@@ -80,7 +108,7 @@ export function AIRecommendationDeck({
       <Card
         onClick={() => onSelectRoute(topPick)}
         className={cn(
-          'overflow-hidden rounded-2xl border transition-all cursor-pointer group hover:shadow-card-hover bg-card',
+          'gsap-deck-card overflow-hidden rounded-2xl border transition-all cursor-pointer group hover:shadow-card-hover bg-card',
           selectedLocationId === topPick.location.id
             ? 'border-primary ring-1 ring-primary/30'
             : 'border-border'
@@ -197,7 +225,7 @@ export function AIRecommendationDeck({
               key={rec.location.id}
               onClick={() => onSelectRoute(rec)}
               className={cn(
-                'p-2.5 rounded-xl border cursor-pointer transition-all hover:shadow-sm bg-card space-y-1.5',
+                'gsap-deck-card p-2.5 rounded-xl border cursor-pointer transition-all hover:shadow-sm bg-card space-y-1.5',
                 selectedLocationId === rec.location.id
                   ? 'border-primary ring-1 ring-primary/30'
                   : 'border-border'

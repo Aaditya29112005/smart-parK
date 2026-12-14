@@ -377,12 +377,25 @@ export function ParkingProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    const mergePortalRole = (authUser: User): User => {
+      const stored = safeReadJSON<User | null>(STORAGE_KEYS.USER, null);
+      if (
+        authUser.role === 'user' &&
+        stored?.id === authUser.id &&
+        (stored.role === 'host' || stored.role === 'driver')
+      ) {
+        return { ...authUser, role: stored.role, is_admin: false };
+      }
+      return authUser;
+    };
+
     const initAuth = async () => {
       try {
         const currentUser = await getCurrentUser();
         if (mounted && currentUser) {
-          setUserState(currentUser);
-          safeWriteJSON(STORAGE_KEYS.USER, currentUser);
+          const merged = mergePortalRole(currentUser);
+          setUserState(merged);
+          safeWriteJSON(STORAGE_KEYS.USER, merged);
         }
       } catch (error) {
         console.error('Error loading user session:', error);
@@ -396,8 +409,9 @@ export function ParkingProvider({ children }: { children: ReactNode }) {
     const { data: authListener } = onAuthStateChange((authUser, event) => {
       if (!mounted) return;
       if (authUser) {
-        setUserState(authUser);
-        safeWriteJSON(STORAGE_KEYS.USER, authUser);
+        const merged = mergePortalRole(authUser);
+        setUserState(merged);
+        safeWriteJSON(STORAGE_KEYS.USER, merged);
       } else if (event === 'SIGNED_OUT') {
         clearAuthStorage();
         setUserState(null);

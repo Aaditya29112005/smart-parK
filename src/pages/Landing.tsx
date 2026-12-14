@@ -1,5 +1,4 @@
 import { useState, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   MapPin,
@@ -44,22 +43,26 @@ const FALLBACK_SPOT_IMAGE =
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { slots, demandWeights } = useParking();
+  const { user, slots, demandWeights } = useParking();
   const rootRef = useRef<HTMLDivElement>(null);
   const heroCardRef = useRef<HTMLDivElement>(null);
+  const phoneStageRef = useRef<HTMLDivElement>(null);
   const flipStateRef = useRef<Flip.FlipState | null>(null);
+  const hasSwitchedFilterRef = useRef(false);
+  const [activeSection, setActiveSection] = useState<'top' | 'ai-picks' | 'specs' | 'reviews'>('top');
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const [selectedCity, setSelectedCity] = useState<'Bengaluru' | 'Pune' | 'All'>('Bengaluru');
   const [selectedVehicleType, setSelectedVehicleType] = useState<VehicleType>('car');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickEmail, setQuickEmail] = useState('');
 
-  // Master GSAP choreography: ScrollTrigger progress, SplitText hero, ScrambleText telemetry, Observer parallax, & count-up stats
+  // Master GSAP choreography: unified editorial hero timeline, ScrollTrigger sections, 3D phone parallax, & counters
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // 1. Scroll progress bar along top edge
+        // 1. Top hairline ScrollTrigger progress & header elevation state
         gsap.to('.gsap-scroll-bar', {
           scaleX: 1,
           ease: 'none',
@@ -67,36 +70,111 @@ export default function LandingPage() {
             trigger: rootRef.current,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.25,
+            scrub: 0.2,
           },
         });
 
-        // 2. Hero headline word-by-word SplitText reveal
-        const split = SplitText.create('.gsap-hero-title', { type: 'words' });
-        gsap.from(split.words, {
-          y: 24,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.055,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
+        ScrollTrigger.create({
+          start: 28,
+          onEnter: () => setIsHeaderScrolled(true),
+          onLeaveBack: () => setIsHeaderScrolled(false),
         });
 
-        // 3. Telemetry ScrambleText entrance
-        gsap.to('.gsap-telemetry-code', {
-          duration: 1.1,
-          scrambleText: {
-            text: 'SYS.01 // AUTONOMOUS PARKING NETWORK',
-            chars: '01ABCDEF/',
-            revealDelay: 0.15,
-          },
+        // Active navigation pill tracking across sections
+        (['top', 'ai-picks', 'specs', 'reviews'] as const).forEach((sectionId) => {
+          const el = document.getElementById(sectionId);
+          if (!el) return;
+          ScrollTrigger.create({
+            trigger: el,
+            start: 'top 42%',
+            end: 'bottom 42%',
+            onToggle: (self) => {
+              if (self.isActive) setActiveSection(sectionId);
+            },
+          });
         });
 
-        // 4. Observer pointer micro-parallax on Hero aura glow
+        // 2. Unified Hero Editorial Timeline (Telemetry + Masked SplitText + Search + Links)
+        const split = SplitText.create('.gsap-hero-title', {
+          type: 'words',
+          mask: 'words',
+        });
+        if (split.masks.length > 0) {
+          gsap.set(split.masks, {
+            paddingRight: '0.08em',
+            marginRight: '-0.08em',
+            paddingBottom: '0.08em',
+            marginBottom: '-0.08em',
+          });
+        }
+
+        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+        heroTl
+          .from('.gsap-hero-telemetry', {
+            y: -8,
+            opacity: 0,
+            duration: 0.45,
+            clearProps: 'transform,opacity',
+          })
+          .to(
+            '.gsap-telemetry-code',
+            {
+              duration: 1.0,
+              scrambleText: {
+                text: 'SYS.01 // AUTONOMOUS PARKING NETWORK',
+                chars: '01ABCDEF/',
+                revealDelay: 0.1,
+              },
+            },
+            0
+          )
+          .from(
+            split.words,
+            {
+              yPercent: 115,
+              opacity: 0,
+              duration: 0.85,
+              stagger: 0.04,
+              ease: 'power4.out',
+              clearProps: 'transform,opacity',
+              onComplete: () => {
+                split.revert();
+              },
+            },
+            0.08
+          )
+          .from(
+            ['.gsap-hero-sub', '.gsap-hero-search', '.gsap-hero-links'],
+            {
+              y: 18,
+              opacity: 0,
+              duration: 0.6,
+              stagger: 0.085,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            },
+            '-=0.45'
+          );
+
+        // 3. Subtle Hero Grid Scroll Scrub & Observer Pointer Glow Parallax
+        if (heroCardRef.current) {
+          gsap.to('.gsap-hero-grid', {
+            y: 32,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroCardRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 1,
+            },
+          });
+        }
+
         const glowEl = heroCardRef.current?.querySelector('.gsap-hero-glow');
         if (heroCardRef.current && glowEl) {
-          const xTo = gsap.quickTo(glowEl, 'x', { duration: 0.6, ease: 'power3' });
-          const yTo = gsap.quickTo(glowEl, 'y', { duration: 0.6, ease: 'power3' });
+          const xTo = gsap.quickTo(glowEl, 'x', { duration: 0.7, ease: 'power3' });
+          const yTo = gsap.quickTo(glowEl, 'y', { duration: 0.7, ease: 'power3' });
 
           Observer.create({
             target: heroCardRef.current,
@@ -104,22 +182,35 @@ export default function LandingPage() {
             onMove(self) {
               const rect = heroCardRef.current?.getBoundingClientRect();
               if (!rect || self.x === undefined || self.y === undefined) return;
-              const relX = (self.x - rect.left - rect.width / 2) * 0.12;
-              const relY = (self.y - rect.top - rect.height / 2) * 0.12;
+              const relX = (self.x - rect.left - rect.width / 2) * 0.14;
+              const relY = (self.y - rect.top - rect.height / 2) * 0.14;
               xTo(relX);
               yTo(relY);
             },
           });
         }
 
-        // 5. Scroll-triggered stat counters (99%, 300+)
+        // 4. Split Metrics Matrix & Stat Count-ups
+        gsap.from('.gsap-matrix-card', {
+          y: 28,
+          opacity: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.gsap-matrix-card',
+            start: 'top 86%',
+            once: true,
+          },
+        });
+
         gsap.utils.toArray<HTMLElement>('.gsap-stat-counter').forEach((el) => {
           const target = parseInt(el.dataset.target || '0', 10);
           const suffix = el.dataset.suffix || '';
           const obj = { val: 0 };
           gsap.to(obj, {
             val: target,
-            duration: 1.3,
+            duration: 1.35,
             ease: 'power2.out',
             scrollTrigger: {
               trigger: el,
@@ -132,23 +223,146 @@ export default function LandingPage() {
           });
         });
 
-        // 6. ScrollTrigger staggered reveals across feature & testimonial cards
+        // 5. AI Curated Picks Initial Scroll Reveal
+        gsap.from('.gsap-ai-card', {
+          y: 26,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '#ai-picks',
+            start: 'top 82%',
+            once: true,
+          },
+        });
+
+        // 6. Spec Sheet & Testimonials Staggered Reveals
         gsap.utils.toArray<HTMLElement>('.gsap-reveal-group').forEach((group) => {
           const items = group.querySelectorAll('.gsap-reveal-item');
+          const icons = group.querySelectorAll('.gsap-spec-icon');
           if (items.length === 0) return;
-          gsap.from(items, {
-            y: 24,
-            opacity: 0,
-            duration: 0.55,
-            stagger: 0.1,
-            ease: 'power2.out',
-            clearProps: 'transform,opacity',
+
+          const tl = gsap.timeline({
             scrollTrigger: {
               trigger: group,
               start: 'top 84%',
               once: true,
             },
           });
+
+          tl.from(items, {
+            y: 24,
+            opacity: 0,
+            duration: 0.62,
+            stagger: 0.1,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          });
+
+          if (icons.length > 0) {
+            tl.from(
+              icons,
+              {
+                scale: 0.82,
+                opacity: 0,
+                duration: 0.45,
+                stagger: 0.1,
+                ease: 'back.out(1.5)',
+                clearProps: 'transform,opacity',
+              },
+              0.08
+            );
+          }
+        });
+
+        // 7. Solution Checklist + 3D Floating Phone Preview & Wallet Count-Up
+        gsap.from('.gsap-solution-item', {
+          x: -16,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.085,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.gsap-solution-list',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        if (phoneStageRef.current) {
+          const phoneEl = phoneStageRef.current.querySelector('.gsap-phone-device');
+          if (phoneEl) {
+            gsap.fromTo(
+              phoneEl,
+              { y: 20 },
+              {
+                y: -16,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: phoneStageRef.current,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 1.1,
+                },
+              }
+            );
+
+            const rotXTo = gsap.quickTo(phoneEl, 'rotationX', { duration: 0.55, ease: 'power3.out' });
+            const rotYTo = gsap.quickTo(phoneEl, 'rotationY', { duration: 0.55, ease: 'power3.out' });
+            gsap.set(phoneEl, { transformPerspective: 900, transformStyle: 'preserve-3d' });
+
+            Observer.create({
+              target: phoneStageRef.current,
+              type: 'pointer',
+              onMove(self) {
+                const rect = phoneStageRef.current?.getBoundingClientRect();
+                if (!rect || self.x === undefined || self.y === undefined) return;
+                const nx = (self.x - rect.left) / rect.width - 0.5;
+                const ny = (self.y - rect.top) / rect.height - 0.5;
+                rotYTo(nx * 9);
+                rotXTo(-ny * 7);
+              },
+              onHoverEnd() {
+                rotXTo(0);
+                rotYTo(0);
+              },
+            });
+          }
+
+          const walletEl = phoneStageRef.current.querySelector<HTMLElement>('.gsap-wallet-counter');
+          if (walletEl) {
+            const walletObj = { val: 0 };
+            gsap.to(walletObj, {
+              val: 1250,
+              duration: 1.4,
+              ease: 'power2.out',
+              scrollTrigger: {
+                trigger: phoneStageRef.current,
+                start: 'top 82%',
+                once: true,
+              },
+              onUpdate() {
+                walletEl.textContent = `₹${Math.round(walletObj.val).toLocaleString('en-IN')}.00`;
+              },
+            });
+          }
+        }
+
+        // 8. Bottom CTA Banner Entrance
+        gsap.from('.gsap-cta-banner', {
+          y: 26,
+          opacity: 0,
+          duration: 0.72,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.gsap-cta-banner',
+            start: 'top 86%',
+            once: true,
+          },
         });
       });
 
@@ -157,31 +371,44 @@ export default function LandingPage() {
     { scope: rootRef }
   );
 
-  // Flip + Stagger transition whenever customer switches vehicle type (Car / Bike / SUV)
+  // Flip + Stagger transition whenever customer switches vehicle type (Car / Bike / SUV) or City
   useGSAP(
     () => {
-      if (flipStateRef.current) {
-        Flip.from(flipStateRef.current, {
-          duration: 0.45,
-          ease: 'power2.out',
-          stagger: 0.05,
-        });
-        flipStateRef.current = null;
-      } else {
-        gsap.fromTo(
-          '.gsap-ai-card',
-          { y: 12, opacity: 0.7 },
-          { y: 0, opacity: 1, duration: 0.35, stagger: 0.06, ease: 'power2.out', clearProps: 'transform,opacity' }
-        );
-      }
+      if (!hasSwitchedFilterRef.current) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        if (flipStateRef.current) {
+          Flip.from(flipStateRef.current, {
+            duration: 0.48,
+            ease: 'power3.inOut',
+            stagger: 0.04,
+            simple: true,
+          });
+          flipStateRef.current = null;
+        } else {
+          gsap.fromTo(
+            '.gsap-ai-card',
+            { y: 14, opacity: 0.4 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.42,
+              stagger: 0.06,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            }
+          );
+        }
+      });
+      return () => mm.revert();
     },
     { scope: rootRef, dependencies: [selectedVehicleType, selectedCity] }
   );
 
-  void ScrollTrigger;
   void ScrambleTextPlugin;
 
   const handleVehicleSwitch = (type: VehicleType) => {
+    hasSwitchedFilterRef.current = true;
     flipStateRef.current = Flip.getState('.gsap-ai-card');
     setSelectedVehicleType(type);
   };
@@ -225,7 +452,13 @@ export default function LandingPage() {
       />
 
       {/* Architectural Top Bar */}
-      <header className="sticky top-0 z-50 bg-background/85 backdrop-blur-md border-b border-border">
+      <header
+        className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+          isHeaderScrolled
+            ? 'bg-background/95 backdrop-blur-xl border-border shadow-sm'
+            : 'bg-background/85 backdrop-blur-md border-border'
+        }`}
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -242,42 +475,58 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => gsapScrollTo('#top', 0)}
-              className="px-4 py-1.5 rounded-full text-xs font-semibold bg-card text-foreground shadow-sm border border-border/60"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                activeSection === 'top'
+                  ? 'bg-card text-foreground shadow-sm border border-border/60'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
+              }`}
             >
               Overview
             </button>
             <button
               type="button"
               onClick={() => gsapScrollTo('#ai-picks', 76)}
-              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                activeSection === 'ai-picks'
+                  ? 'bg-card text-foreground shadow-sm border border-border/60'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
+              }`}
             >
               AI Picks
             </button>
             <button
               type="button"
               onClick={() => navigate('/find-parking')}
-              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors border border-transparent"
             >
               Explore Map
             </button>
             <button
               type="button"
               onClick={() => gsapScrollTo('#specs', 76)}
-              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                activeSection === 'specs'
+                  ? 'bg-card text-foreground shadow-sm border border-border/60'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
+              }`}
             >
               Architecture
             </button>
             <button
               type="button"
               onClick={() => navigate('/rental-parking')}
-              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors border border-transparent"
             >
               Rentals
             </button>
             <button
               type="button"
               onClick={() => gsapScrollTo('#reviews', 76)}
-              className="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                activeSection === 'reviews'
+                  ? 'bg-card text-foreground shadow-sm border border-border/60'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
+              }`}
             >
               Reviews
             </button>
@@ -285,14 +534,25 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/auth')}
-              className="rounded-full px-4 h-9 font-semibold text-xs"
-            >
-              Log In
-            </Button>
+            {user ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/home')}
+                className="rounded-full px-4 h-9 font-semibold text-xs"
+              >
+                Dashboard
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/auth')}
+                className="rounded-full px-4 h-9 font-semibold text-xs"
+              >
+                Log In
+              </Button>
+            )}
             <Button
               size="sm"
               onClick={() => navigate('/find-parking')}
@@ -314,7 +574,7 @@ export default function LandingPage() {
             {/* Hairline Engineering Coordinate Grid */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 opacity-30 pointer-events-none"
+              className="gsap-hero-grid absolute inset-0 opacity-30 pointer-events-none"
               style={{
                 backgroundImage:
                   'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
@@ -327,7 +587,7 @@ export default function LandingPage() {
             />
 
             {/* Top Technical Spec Telemetry Row */}
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-8 mb-8 border-b border-white/15 font-spec text-[11px] uppercase tracking-[0.14em] text-neutral-300">
+            <div className="gsap-hero-telemetry relative z-10 flex flex-wrap items-center justify-between gap-3 pb-8 mb-8 border-b border-white/15 font-spec text-[11px] uppercase tracking-[0.14em] text-neutral-300">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span className="gsap-telemetry-code">SYS.01 // AUTONOMOUS PARKING NETWORK</span>
@@ -338,12 +598,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35 }}
-              className="relative z-10 max-w-3xl mx-auto text-center space-y-5"
-            >
+            <div className="relative z-10 max-w-3xl mx-auto text-center space-y-5">
               <h1 className="gsap-hero-title text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.06]">
                 Parking just got{' '}
                 <span className="font-editorial italic font-semibold text-[#F59E0B]">
@@ -351,7 +606,7 @@ export default function LandingPage() {
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-neutral-300 max-w-xl mx-auto leading-relaxed">
+              <p className="gsap-hero-sub text-sm sm:text-base text-neutral-300 max-w-xl mx-auto leading-relaxed">
                 Explore live satellite parking hubs across Bengaluru and Pune, compare real-time bay
                 availability, and sign in only when you are ready to reserve.
               </p>
@@ -359,14 +614,17 @@ export default function LandingPage() {
               {/* Floating Search Bar Widget */}
               <form
                 onSubmit={handleHeroSearch}
-                className="mt-6 bg-card text-foreground rounded-2xl sm:rounded-full p-2 shadow-2xl border border-border flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-3xl mx-auto"
+                className="gsap-hero-search mt-6 bg-card text-foreground rounded-2xl sm:rounded-full p-2 shadow-2xl border border-border flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-3xl mx-auto"
               >
                 <div className="flex items-center gap-2 px-3.5 py-2 sm:py-0 sm:border-r border-border">
                   <MapPin className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   <select
                     aria-label="Choose city"
                     value={selectedCity}
-                    onChange={(e) => setSelectedCity(e.target.value as 'Bengaluru' | 'Pune' | 'All')}
+                    onChange={(e) => {
+                      hasSwitchedFilterRef.current = true;
+                      setSelectedCity(e.target.value as 'Bengaluru' | 'Pune' | 'All');
+                    }}
                     className="bg-transparent text-sm font-semibold text-foreground focus:outline-none cursor-pointer pr-2"
                   >
                     <option value="Bengaluru" className="bg-card text-foreground">Bengaluru</option>
@@ -394,7 +652,7 @@ export default function LandingPage() {
                 </Button>
               </form>
 
-              <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs text-neutral-300">
+              <div className="gsap-hero-links flex flex-wrap items-center justify-center gap-4 pt-2 text-xs text-neutral-300">
                 <button
                   type="button"
                   onClick={() => navigate('/find-parking')}
@@ -413,13 +671,13 @@ export default function LandingPage() {
                   Rent or list a private bay
                 </button>
               </div>
-            </motion.div>
+            </div>
           </div>
         </section>
 
         {/* Architectural Split Metrics Matrix (adapts smoothly to Light & Dark) */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid md:grid-cols-12 border border-border rounded-3xl overflow-hidden bg-card shadow-sm">
+          <div className="gsap-matrix-card grid md:grid-cols-12 border border-border rounded-3xl overflow-hidden bg-card shadow-sm">
             <div className="md:col-span-6 gradient-midnight-blue text-white p-7 sm:p-9 flex flex-col justify-between gap-5">
               <div className="space-y-2">
                 <p className="font-spec text-[11px] uppercase tracking-[0.14em] text-blue-200">
@@ -646,7 +904,7 @@ export default function LandingPage() {
               <div key={feature.index} className="gsap-reveal-item p-6 sm:p-7 space-y-5 flex flex-col justify-between">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                    <div className="gsap-spec-icon w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                       <feature.icon className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <span className="font-spec text-xs font-semibold text-muted-foreground">
@@ -687,16 +945,16 @@ export default function LandingPage() {
                 bays, and sign in with Google or email only when you’re ready to book.
               </p>
 
-              <ul className="space-y-3 text-sm font-medium text-foreground/90">
-                <li className="flex items-center gap-2.5">
+              <ul className="gsap-solution-list space-y-3 text-sm font-medium text-foreground/90">
+                <li className="gsap-solution-item flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   Satellite, Street Map &amp; Dark Map layers built in
                 </li>
-                <li className="flex items-center gap-2.5">
+                <li className="gsap-solution-item flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   360° gate previews &amp; indoor floor availability
                 </li>
-                <li className="flex items-center gap-2.5">
+                <li className="gsap-solution-item flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   Instant checkout via Card, UPI, Wallet, or Cash
                 </li>
@@ -720,15 +978,15 @@ export default function LandingPage() {
             </div>
 
             {/* Mobile App Preview on Theme-Adaptive Ice-Slate / Raised Dark Container */}
-            <div className="lg:col-span-6 flex justify-center">
+            <div ref={phoneStageRef} className="gsap-phone-stage lg:col-span-6 flex justify-center">
               <div className="w-full max-w-md rounded-3xl bg-muted border border-border p-6 sm:p-8 flex justify-center">
-                <div className="w-[290px] bg-card text-foreground rounded-[2.2rem] border-4 border-foreground/80 p-4 shadow-xl space-y-4">
+                <div className="gsap-phone-device w-[290px] bg-card text-foreground rounded-[2.2rem] border-4 border-foreground/80 p-4 shadow-xl space-y-4 will-change-transform">
                   <div className="rounded-2xl gradient-midnight-blue text-white p-4 space-y-2 shadow-md">
                     <div className="flex items-center justify-between text-[11px] text-blue-200">
                       <span>Smart Park Balance</span>
                       <span className="bg-white/20 px-2 py-0.5 rounded-full font-semibold">Active</span>
                     </div>
-                    <p className="text-2xl font-extrabold tabular-nums">₹1,250.00</p>
+                    <p className="gsap-wallet-counter text-2xl font-extrabold tabular-nums">₹1,250.00</p>
                   </div>
 
                   <div className="grid grid-cols-4 gap-2 text-center">
@@ -844,7 +1102,7 @@ export default function LandingPage() {
 
         {/* Dark Blue Black Gradient Bottom CTA Banner */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="rounded-3xl gradient-midnight-blue border border-blue-950/60 text-white p-8 sm:p-12 grid md:grid-cols-12 gap-8 items-center shadow-xl">
+          <div className="gsap-cta-banner rounded-3xl gradient-midnight-blue border border-blue-950/60 text-white p-8 sm:p-12 grid md:grid-cols-12 gap-8 items-center shadow-xl">
             <div className="md:col-span-7 space-y-4">
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
                 Be part of the future of smart parking today
