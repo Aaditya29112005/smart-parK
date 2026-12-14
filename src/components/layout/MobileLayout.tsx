@@ -61,7 +61,7 @@ export function MobileLayout({ children, showNav = true }: MobileLayoutProps) {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Desktop Top Navigation */}
       {showNav && (
-        <header className="hidden md:block sticky top-0 z-50 bg-card/90 backdrop-blur-md border-b border-border">
+        <header className="nav-bottom-beam hidden md:block sticky top-0 z-50 bg-card/90 backdrop-blur-md border-b border-border">
           <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
             <button
               type="button"
@@ -71,7 +71,10 @@ export function MobileLayout({ children, showNav = true }: MobileLayoutProps) {
               <BrandLogo size="sm" />
             </button>
 
-            <nav aria-label="Primary" className="flex items-center gap-1">
+            <nav
+              aria-label="Primary"
+              className="card-border-beam card-border-beam-slow flex items-center gap-1 bg-muted/60 p-1 rounded-full border border-border"
+            >
               {navItems
                 .filter((item) => item.path !== '/auth')
                 .map((item) => {
@@ -83,13 +86,13 @@ export function MobileLayout({ children, showNav = true }: MobileLayoutProps) {
                       aria-current={isActive ? 'page' : undefined}
                       onClick={() => handleNavClick(item.path)}
                       className={cn(
-                        "flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors min-h-[38px]",
+                        "flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[34px]",
                         isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                          ? "bg-card text-primary shadow-sm border border-border/60"
+                          : "text-muted-foreground hover:text-foreground border border-transparent"
                       )}
                     >
-                      <item.icon className="w-4 h-4" aria-hidden="true" />
+                      <item.icon className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -141,7 +144,7 @@ export function MobileLayout({ children, showNav = true }: MobileLayoutProps) {
       {showNav && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-50 pb-[env(safe-area-inset-bottom,0px)]"
+          className="nav-top-beam md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-50 pb-[env(safe-area-inset-bottom,0px)]"
         >
           <div className="flex justify-around items-center h-16 max-w-md mx-auto px-2">
             {navItems.map((item) => {

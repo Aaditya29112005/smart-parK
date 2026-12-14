@@ -453,7 +453,7 @@ export default function LandingPage() {
 
       {/* Architectural Top Bar */}
       <header
-        className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+        className={`nav-bottom-beam sticky top-0 z-50 border-b transition-all duration-300 ${
           isHeaderScrolled
             ? 'bg-background/95 backdrop-blur-xl border-border shadow-sm'
             : 'bg-background/85 backdrop-blur-md border-border'
@@ -470,7 +470,7 @@ export default function LandingPage() {
 
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-1 bg-muted/70 p-1 rounded-full border border-border"
+            className="card-border-beam card-border-beam-slow hidden md:flex items-center gap-1 bg-muted/70 p-1 rounded-full border border-border"
           >
             <button
               type="button"

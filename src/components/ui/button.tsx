@@ -9,15 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-md hover:shadow-lg",
-        outline: "border border-input bg-background hover:bg-secondary hover:text-secondary-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        default: "btn-border-beam btn-border-beam-solid bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg",
+        destructive: "btn-border-beam btn-border-beam-solid bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-md hover:shadow-lg",
+        outline: "btn-border-beam border border-input bg-background hover:bg-secondary hover:text-secondary-foreground",
+        secondary: "btn-border-beam bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-secondary hover:text-secondary-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        gradient: "gradient-primary text-primary-foreground shadow-lg hover:shadow-glow hover:opacity-95",
-        success: "bg-success text-success-foreground hover:bg-success/90 shadow-md hover:shadow-lg",
-        glass: "bg-card/80 backdrop-blur-xl border border-border/50 text-foreground hover:bg-card/90",
+        gradient: "btn-border-beam btn-border-beam-solid gradient-primary text-primary-foreground shadow-lg hover:shadow-glow hover:opacity-95",
+        success: "btn-border-beam btn-border-beam-solid bg-success text-success-foreground hover:bg-success/90 shadow-md hover:shadow-lg",
+        glass: "btn-border-beam bg-card/80 backdrop-blur-xl border border-border/50 text-foreground hover:bg-card/90",
       },
       size: {
         default: "h-11 px-5 py-2",

@@ -323,8 +323,142 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .card-border-beam::before,
-    .card-border-beam::after {
+    .card-border-beam::after,
+    .btn-border-beam::before,
+    .btn-border-beam::after {
       animation: card-beam-spin var(--beam-duration) linear var(--beam-delay) infinite;
+    }
+  }
+
+  /* Travelling Border Beam for Buttons */
+  .btn-border-beam {
+    position: relative;
+    isolation: isolate;
+    --beam-duration: 5s;
+    --beam-delay: 0s;
+    --beam-tail: rgba(22, 104, 255, 0.25);
+    --beam-peak: rgba(22, 104, 255, 0.95);
+    --beam-tip: rgba(14, 165, 233, 0.98);
+  }
+
+  .dark .btn-border-beam {
+    --beam-tail: rgba(56, 189, 248, 0.25);
+    --beam-peak: rgba(59, 130, 246, 0.95);
+    --beam-tip: rgba(52, 211, 153, 0.95);
+  }
+
+  .btn-border-beam-solid,
+  .dark .btn-border-beam-solid {
+    --beam-tail: rgba(255, 255, 255, 0.2);
+    --beam-peak: rgba(255, 255, 255, 0.92);
+    --beam-tip: rgba(125, 211, 252, 0.98);
+  }
+
+  .btn-border-beam::before,
+  .btn-border-beam::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--beam-angle),
+      transparent 0deg,
+      transparent 255deg,
+      var(--beam-tail) 300deg,
+      var(--beam-peak) 338deg,
+      var(--beam-tip) 352deg,
+      transparent 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    z-index: 2;
+  }
+
+  .btn-border-beam::before {
+    padding: 1.5px;
+    opacity: 0.78;
+    transition: opacity 0.2s ease;
+  }
+
+  .btn-border-beam::after {
+    padding: 2.5px;
+    filter: blur(6px);
+    opacity: 0.32;
+    transition: opacity 0.2s ease;
+  }
+
+  .btn-border-beam:hover::before {
+    opacity: 1;
+  }
+
+  .btn-border-beam:hover::after {
+    opacity: 0.58;
+  }
+
+  /* Travelling Horizontal Rim Beam for Top & Bottom Nav Bars */
+  @keyframes nav-beam-glide {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(350%);
+    }
+  }
+
+  .nav-bottom-beam,
+  .nav-top-beam {
+    overflow: hidden;
+  }
+
+  .nav-bottom-beam::after,
+  .nav-top-beam::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 32%;
+    height: 1.5px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(22, 104, 255, 0.75) 50%,
+      rgba(14, 165, 233, 0.95) 80%,
+      transparent 100%
+    );
+    opacity: 0.85;
+    z-index: 60;
+  }
+
+  .dark .nav-bottom-beam::after,
+  .dark .nav-top-beam::before {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(59, 130, 246, 0.8) 45%,
+      rgba(52, 211, 153, 0.95) 80%,
+      transparent 100%
+    );
+  }
+
+  .nav-bottom-beam::after {
+    bottom: 0;
+  }
+
+  .nav-top-beam::before {
+    top: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-bottom-beam::after,
+    .nav-top-beam::before {
+      animation: nav-beam-glide 6.5s ease-in-out infinite;
     }
   }
 }
