@@ -492,7 +492,7 @@ export default function LandingPage() {
                   : 'text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
-              AI Picks
+              Location
             </button>
             <button
               type="button"
