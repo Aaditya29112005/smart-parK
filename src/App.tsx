@@ -16,6 +16,7 @@ import { AIChatbot } from "@/components/ai/AIChatbot";
 
 // Route-level code splitting for fast initial load and lean bundles
 const Landing = lazy(() => import("./pages/Landing"));
+const BusinessProfile = lazy(() => import("./pages/BusinessProfile"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Home = lazy(() => import("./pages/Home"));
 const AddVehicle = lazy(() => import("./pages/AddVehicle"));
@@ -82,6 +83,7 @@ const App = () => (
               <Suspense fallback={<RouteLoader />}>
                 <Routes>
                   <Route path="/" element={<Landing />} />
+                  <Route path="/business" element={<BusinessProfile />} />
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/driver/auth" element={<DriverAuth />} />
                   <Route

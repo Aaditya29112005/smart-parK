@@ -1195,6 +1195,11 @@ export default function LandingPage() {
                   Rental Marketplace
                 </button>
               </li>
+              <li>
+                <button type="button" onClick={() => navigate('/business')} className="hover:text-white">
+                  Business Profile
+                </button>
+              </li>
             </ul>
           </div>
 
