@@ -42,6 +42,36 @@ import {
 const FALLBACK_SPOT_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23EDF2FA'/%3E%3Ccircle cx='100' cy='100' r='44' fill='%231668FF' opacity='0.14'/%3E%3Ctext x='100' y='115' font-family='sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%231668FF'%3EP%3C/text%3E%3C/svg%3E";
 
+/** Official-style four-square Microsoft trust pill for Founders Hub backing. */
+function MicrosoftForStartupsBadge({ compact = false }: { compact?: boolean }) {
+  return (
+    <div
+      className={`inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] backdrop-blur-sm ${
+        compact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-1.5 text-xs'
+      } text-neutral-200 shadow-sm`}
+    >
+      <svg
+        width={compact ? 14 : 15}
+        height={compact ? 14 : 15}
+        viewBox="0 0 21 21"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+        <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+        <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+        <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+      </svg>
+      <span className="text-neutral-300 font-medium">
+        Backed by{' '}
+        <strong className="font-semibold text-white">Microsoft for Startups</strong>
+        {!compact && <span className="hidden sm:inline text-neutral-300"> · Founders Hub</span>}
+      </span>
+    </div>
+  );
+}
+
 export default function LandingPage() {
   const navigate = useNavigate();
   const { user, slots, demandWeights } = useParking();
@@ -671,6 +701,10 @@ export default function LandingPage() {
                   Rent or list a private bay
                 </button>
               </div>
+
+              <div className="gsap-hero-links pt-3 flex justify-center">
+                <MicrosoftForStartupsBadge />
+              </div>
             </div>
           </div>
         </section>
@@ -1171,6 +1205,9 @@ export default function LandingPage() {
             <p className="text-xs text-neutral-400 leading-relaxed max-w-xs">
               Smart urban parking discovery, instant slot booking, and peer-to-peer space rentals.
             </p>
+            <div className="pt-1">
+              <MicrosoftForStartupsBadge compact />
+            </div>
           </div>
 
           <div className="space-y-3">
