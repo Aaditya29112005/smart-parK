@@ -26,6 +26,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { useParking } from '@/contexts/ParkingContext';
 import { MOCK_PARKING_LOCATIONS } from '@/data/parkingLocations';
 import { getAirbnbParkingRecommendations } from '@/lib/aiRecommendation';
+import { GLOBAL_CITY_PRESETS, buildRegionalSmartHubs } from '@/lib/globalParking';
 import { VehicleType } from '@/types/parking';
 import {
   gsap,
@@ -51,7 +52,7 @@ export default function LandingPage() {
   const hasSwitchedFilterRef = useRef(false);
   const [activeSection, setActiveSection] = useState<'top' | 'ai-picks' | 'specs' | 'reviews'>('top');
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
-  const [selectedCity, setSelectedCity] = useState<'Bengaluru' | 'Pune' | 'All'>('Bengaluru');
+  const [selectedCity, setSelectedCity] = useState<string>('Bengaluru');
   const [selectedVehicleType, setSelectedVehicleType] = useState<VehicleType>('car');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickEmail, setQuickEmail] = useState('');
@@ -122,7 +123,7 @@ export default function LandingPage() {
             {
               duration: 1.0,
               scrambleText: {
-                text: 'SYS.01 // AUTONOMOUS PARKING NETWORK',
+                text: 'SYS.01 // WORLDWIDE SMARTPARK NETWORK',
                 chars: '01ABCDEF/',
                 revealDelay: 0.1,
               },
@@ -414,18 +415,19 @@ export default function LandingPage() {
   };
 
   const landingAiPicks = useMemo(() => {
-    const cityCoords: Record<'Bengaluru' | 'Pune' | 'All', [number, number]> = {
-      Bengaluru: [12.9716, 77.5946],
-      Pune: [18.5204, 73.8567],
-      All: [12.9716, 77.5946],
-    };
+    const preset = GLOBAL_CITY_PRESETS.find((c) => c.name === selectedCity);
+    const center: [number, number] = preset
+      ? [preset.lat, preset.lng]
+      : [12.9716, 77.5946];
     const pool =
       selectedCity === 'All'
         ? MOCK_PARKING_LOCATIONS
-        : MOCK_PARKING_LOCATIONS.filter((l) => l.city === selectedCity);
+        : selectedCity === 'Bengaluru' || selectedCity === 'Pune'
+          ? MOCK_PARKING_LOCATIONS.filter((l) => l.city === selectedCity)
+          : buildRegionalSmartHubs(center[0], center[1], selectedCity);
     return getAirbnbParkingRecommendations(
       pool,
-      cityCoords[selectedCity],
+      center,
       { type: selectedVehicleType },
       slots,
       demandWeights
@@ -453,11 +455,10 @@ export default function LandingPage() {
 
       {/* Architectural Top Bar */}
       <header
-        className={`nav-bottom-beam sticky top-0 z-50 border-b transition-all duration-300 ${
-          isHeaderScrolled
-            ? 'bg-background/95 backdrop-blur-xl border-border shadow-sm'
-            : 'bg-background/85 backdrop-blur-md border-border'
-        }`}
+        className={`nav-bottom-beam sticky top-0 z-50 border-b transition-all duration-300 ${isHeaderScrolled
+          ? 'bg-background/95 backdrop-blur-xl border-border shadow-sm'
+          : 'bg-background/85 backdrop-blur-md border-border'
+          }`}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
@@ -475,22 +476,20 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => gsapScrollTo('#top', 0)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
-                activeSection === 'top'
-                  ? 'bg-card text-foreground shadow-sm border border-border/60'
-                  : 'text-muted-foreground hover:text-foreground border border-transparent'
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${activeSection === 'top'
+                ? 'bg-card text-foreground shadow-sm border border-border/60'
+                : 'text-muted-foreground hover:text-foreground border border-transparent'
+                }`}
             >
               Overview
             </button>
             <button
               type="button"
               onClick={() => gsapScrollTo('#ai-picks', 76)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
-                activeSection === 'ai-picks'
-                  ? 'bg-card text-foreground shadow-sm border border-border/60'
-                  : 'text-muted-foreground hover:text-foreground border border-transparent'
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${activeSection === 'ai-picks'
+                ? 'bg-card text-foreground shadow-sm border border-border/60'
+                : 'text-muted-foreground hover:text-foreground border border-transparent'
+                }`}
             >
               Location
             </button>
@@ -504,11 +503,10 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => gsapScrollTo('#specs', 76)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
-                activeSection === 'specs'
-                  ? 'bg-card text-foreground shadow-sm border border-border/60'
-                  : 'text-muted-foreground hover:text-foreground border border-transparent'
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${activeSection === 'specs'
+                ? 'bg-card text-foreground shadow-sm border border-border/60'
+                : 'text-muted-foreground hover:text-foreground border border-transparent'
+                }`}
             >
               Architecture
             </button>
@@ -522,11 +520,10 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => gsapScrollTo('#reviews', 76)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
-                activeSection === 'reviews'
-                  ? 'bg-card text-foreground shadow-sm border border-border/60'
-                  : 'text-muted-foreground hover:text-foreground border border-transparent'
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${activeSection === 'reviews'
+                ? 'bg-card text-foreground shadow-sm border border-border/60'
+                : 'text-muted-foreground hover:text-foreground border border-transparent'
+                }`}
             >
               Reviews
             </button>
@@ -590,11 +587,11 @@ export default function LandingPage() {
             <div className="gsap-hero-telemetry relative z-10 flex flex-wrap items-center justify-between gap-3 pb-8 mb-8 border-b border-white/15 font-spec text-[11px] uppercase tracking-[0.14em] text-neutral-300">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span className="gsap-telemetry-code">SYS.01 // AUTONOMOUS PARKING NETWORK</span>
+                <span className="gsap-telemetry-code">SYS.01 // WORLDWIDE SMARTPARK NETWORK</span>
               </div>
               <div className="flex items-center gap-4">
-                <span>BLR 12.97°N · PNE 18.52°N</span>
-                <span className="text-white font-semibold">300+ ACTIVE HUBS</span>
+                <span>GLOBAL SATELLITE GRID</span>
+                <span className="text-white font-semibold">190+ COUNTRIES · 24/7</span>
               </div>
             </div>
 
@@ -607,8 +604,8 @@ export default function LandingPage() {
               </h1>
 
               <p className="gsap-hero-sub text-sm sm:text-base text-neutral-300 max-w-xl mx-auto leading-relaxed">
-                Explore live satellite parking hubs across Bengaluru and Pune, compare real-time bay
-                availability, and sign in only when you are ready to reserve.
+                Explore live satellite parking hubs anywhere in the world — compare real-time bay
+                availability, AI best routes, and sign in only when you are ready to reserve.
               </p>
 
               {/* Floating Search Bar Widget */}
@@ -623,13 +620,16 @@ export default function LandingPage() {
                     value={selectedCity}
                     onChange={(e) => {
                       hasSwitchedFilterRef.current = true;
-                      setSelectedCity(e.target.value as 'Bengaluru' | 'Pune' | 'All');
+                      setSelectedCity(e.target.value);
                     }}
                     className="bg-transparent text-sm font-semibold text-foreground focus:outline-none cursor-pointer pr-2"
                   >
-                    <option value="Bengaluru" className="bg-card text-foreground">Bengaluru</option>
-                    <option value="Pune" className="bg-card text-foreground">Pune</option>
-                    <option value="All" className="bg-card text-foreground">All Cities</option>
+                    {GLOBAL_CITY_PRESETS.map((city) => (
+                      <option key={city.id} value={city.name} className="bg-card text-foreground">
+                        {city.name}
+                      </option>
+                    ))}
+                    <option value="All" className="bg-card text-foreground">All Global Hubs</option>
                   </select>
                 </div>
 
@@ -638,7 +638,7 @@ export default function LandingPage() {
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search mall, airport, landmark, or area..."
+                    placeholder="Search any city, airport, mall, or landmark worldwide..."
                     aria-label="Search parking area or landmark"
                     className="border-0 bg-transparent shadow-none h-10 px-0 text-sm focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground"
                   />
@@ -735,7 +735,7 @@ export default function LandingPage() {
                     300+
                   </p>
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                    Active hubs across Bengaluru &amp; Pune
+                    Verified hubs across India &amp; global cities
                   </p>
                 </div>
               </div>
@@ -766,11 +766,10 @@ export default function LandingPage() {
                   key={v.id}
                   type="button"
                   onClick={() => handleVehicleSwitch(v.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${
-                    selectedVehicleType === v.id
-                      ? 'bg-card text-foreground shadow-sm border border-border'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${selectedVehicleType === v.id
+                    ? 'bg-card text-foreground shadow-sm border border-border'
+                    : 'text-muted-foreground hover:text-foreground'
+                    }`}
                 >
                   <v.icon className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   {v.label}
@@ -998,11 +997,10 @@ export default function LandingPage() {
                     ].map((v) => (
                       <div
                         key={v.label}
-                        className={`p-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 ${
-                          v.active
-                            ? 'bg-primary text-primary-foreground border-primary'
-                            : 'bg-muted text-muted-foreground border-border'
-                        }`}
+                        className={`p-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 ${v.active
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-muted text-muted-foreground border-border'
+                          }`}
                       >
                         <v.icon className="w-4 h-4" aria-hidden="true" />
                         <span>{v.label}</span>
@@ -1151,7 +1149,7 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <p className="text-sm font-medium text-white">
-                  Browse Bengaluru &amp; Pune parking maps before creating an account.
+                  Browse global satellite parking maps anywhere in the world before creating an account.
                 </p>
                 <Button
                   onClick={() => navigate('/find-parking')}
@@ -1193,11 +1191,6 @@ export default function LandingPage() {
               <li>
                 <button type="button" onClick={() => navigate('/rental-parking')} className="hover:text-white">
                   Rental Marketplace
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/business')} className="hover:text-white">
-                  Business Profile
                 </button>
               </li>
             </ul>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -17,6 +17,8 @@ import {
   ExternalLink,
   CheckCircle2,
   Share2,
+  Globe,
+  Loader2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { MobileLayout } from '@/components/layout/MobileLayout';
@@ -41,6 +43,12 @@ import {
   AIRecommendation,
 } from '@/lib/aiRecommendation';
 import { VehicleType } from '@/types/parking';
+import {
+  GLOBAL_CITY_PRESETS,
+  geocodeGlobalPlace,
+  fetchGlobalParkingAround,
+  buildRegionalSmartHubs,
+} from '@/lib/globalParking';
 
 const FALLBACK_PARKING_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23EDF2FA'/%3E%3Ccircle cx='100' cy='100' r='44' fill='%231668FF' opacity='0.14'/%3E%3Ctext x='100' y='115' font-family='sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%231668FF'%3EP%3C/text%3E%3C/svg%3E";
@@ -50,8 +58,7 @@ export default function FindParkingWithMap() {
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const initialCityParam = searchParams.get('city');
-  const initialCity: 'Bengaluru' | 'Pune' | 'All' =
-    initialCityParam === 'Pune' || initialCityParam === 'All' ? initialCityParam : 'Bengaluru';
+  const initialCity = initialCityParam && initialCityParam.trim() ? initialCityParam.trim() : 'Bengaluru';
 
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
@@ -64,6 +71,10 @@ export default function FindParkingWithMap() {
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [isStreetViewOpen, setIsStreetViewOpen] = useState(false);
   const [streetViewLocation, setStreetViewLocation] = useState<ParkingLocation | null>(null);
+  const [globalLocations, setGlobalLocations] = useState<ParkingLocation[]>([]);
+  const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
+  const [activeGlobalLabel, setActiveGlobalLabel] = useState<string | null>(null);
+  const didAutoGeocodeRef = useRef(false);
   const { user, vehicles, selectedVehicle, slots, isSurgeActive, demandWeights } = useParking();
   const initialVehicleParam = searchParams.get('vehicle');
   const [aiVehicleType, setAiVehicleType] = useState<VehicleType>(() =>
@@ -80,7 +91,7 @@ export default function FindParkingWithMap() {
     }
   }, []);
 
-  const [selectedCity, setSelectedCity] = useState<'Bengaluru' | 'Pune' | 'All'>(initialCity);
+  const [selectedCity, setSelectedCity] = useState<string>(initialCity);
   const [selectedFloor, setSelectedFloor] = useState('Basement 1');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [maxDistance, setMaxDistance] = useState<number | null>(null);
@@ -90,27 +101,119 @@ export default function FindParkingWithMap() {
     setIsStreetViewOpen(true);
   };
 
+  const handleGlobalSearch = async (queryOverride?: string) => {
+    const q = (queryOverride ?? searchQuery).trim();
+    if (!q) return;
+    setIsSearchingGlobal(true);
+    try {
+      const geo = await geocodeGlobalPlace(q);
+      if (!geo) {
+        toast({
+          title: 'Location not found',
+          description: `Could not locate "${q}" globally. Try a city, airport, or landmark name.`,
+          variant: 'destructive',
+        });
+        return;
+      }
+      setUserLocation([geo.lat, geo.lng]);
+      setSelectedCity(geo.label);
+      setActiveGlobalLabel(geo.label);
+      const hubs = await fetchGlobalParkingAround(geo.lat, geo.lng, geo.label);
+      setGlobalLocations(hubs);
+      if (hubs[0]) setSelectedLocationId(hubs[0].id);
+      setSearchQuery('');
+      toast({
+        title: `SmartPark Live in ${geo.label}`,
+        description: `Loaded ${hubs.length} parking hubs near ${geo.label}.`,
+      });
+    } finally {
+      setIsSearchingGlobal(false);
+    }
+  };
+
   useEffect(() => {
+    let cancelled = false;
+
     if (selectedCity === 'Bengaluru') {
       setUserLocation([12.9716, 77.5946]);
-    } else if (selectedCity === 'Pune') {
+      setActiveGlobalLabel(null);
+      setGlobalLocations([]);
+      return;
+    }
+    if (selectedCity === 'Pune') {
       setUserLocation([18.5204, 73.8567]);
-    } else if ('geolocation' in navigator) {
+      setActiveGlobalLabel(null);
+      setGlobalLocations([]);
+      return;
+    }
+
+    const preset = GLOBAL_CITY_PRESETS.find(
+      (c) => c.name.toLowerCase() === selectedCity.toLowerCase()
+    );
+    if (preset) {
+      setUserLocation([preset.lat, preset.lng]);
+      setActiveGlobalLabel(preset.name);
+      setGlobalLocations(buildRegionalSmartHubs(preset.lat, preset.lng, preset.name));
+      fetchGlobalParkingAround(preset.lat, preset.lng, preset.name).then((hubs) => {
+        if (!cancelled) setGlobalLocations(hubs);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (selectedCity === 'All' && 'geolocation' in navigator) {
+      setActiveGlobalLabel(null);
+      setGlobalLocations([]);
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setUserLocation([position.coords.latitude, position.coords.longitude]);
+          if (!cancelled) {
+            setUserLocation([position.coords.latitude, position.coords.longitude]);
+          }
         },
         () => {
-          setUserLocation([12.9716, 77.5946]);
+          if (!cancelled) setUserLocation([12.9716, 77.5946]);
         }
       );
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedCity]);
 
+  // Auto-geocode initial ?q=... if it does not match any curated local hub
+  useEffect(() => {
+    const initialQ = searchParams.get('q')?.trim();
+    if (!initialQ || didAutoGeocodeRef.current) return;
+    didAutoGeocodeRef.current = true;
+    const qLower = initialQ.toLowerCase();
+    const hasLocalMatch = MOCK_PARKING_LOCATIONS.some(
+      (l) =>
+        l.name.toLowerCase().includes(qLower) ||
+        l.address.toLowerCase().includes(qLower) ||
+        l.city.toLowerCase().includes(qLower) ||
+        (l.landmark && l.landmark.toLowerCase().includes(qLower))
+    );
+    if (!hasLocalMatch) {
+      void handleGlobalSearch(initialQ);
+    }
+  }, []);
+
+  const allPool = useMemo(
+    () =>
+      activeGlobalLabel && globalLocations.length > 0
+        ? globalLocations
+        : [...MOCK_PARKING_LOCATIONS, ...globalLocations],
+    [activeGlobalLabel, globalLocations]
+  );
+
   const filteredLocations = useMemo(() => {
-    return [...MOCK_PARKING_LOCATIONS]
+    return [...allPool]
       .filter((loc) => {
-        const matchesCity = selectedCity === 'All' || loc.city === selectedCity;
+        const matchesCity =
+          selectedCity === 'All' ||
+          loc.city.toLowerCase() === selectedCity.toLowerCase();
         const q = searchQuery.toLowerCase();
         const matchesSearch =
           !q ||
@@ -141,7 +244,7 @@ export default function FindParkingWithMap() {
         }
         return 0;
       }) as unknown as ParkingLocation[];
-  }, [selectedCity, searchQuery, selectedCategory, maxDistance, sortBy, userLocation]);
+  }, [allPool, selectedCity, searchQuery, selectedCategory, maxDistance, sortBy, userLocation]);
 
   useEffect(() => {
     if (searchQuery.length > 2) {
@@ -301,7 +404,7 @@ export default function FindParkingWithMap() {
   };
 
   const selectedLoc = selectedLocationId
-    ? MOCK_PARKING_LOCATIONS.find((l) => l.id === selectedLocationId)
+    ? allPool.find((l) => l.id === selectedLocationId) || null
     : null;
 
   const handleShareLocation = async (loc: ParkingLocation) => {
@@ -360,34 +463,74 @@ export default function FindParkingWithMap() {
               </Button>
             </div>
 
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-              <Input
-                placeholder="Search area, mall, landmark, or pincode..."
-                aria-label="Search parking locations"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 h-11 rounded-xl bg-muted/40"
-              />
-            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (searchQuery.trim() && filteredLocations.length === 0) {
+                  void handleGlobalSearch();
+                } else if (searchQuery.trim()) {
+                  void handleGlobalSearch();
+                }
+              }}
+              className="relative flex gap-1.5"
+            >
+              <div className="relative flex-1">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  placeholder="Search any city, airport, mall worldwide..."
+                  aria-label="Search parking locations worldwide"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 h-11 rounded-xl bg-muted/40"
+                />
+              </div>
+              <Button
+                type="submit"
+                size="icon"
+                variant="outline"
+                aria-label="Search worldwide"
+                disabled={isSearchingGlobal || !searchQuery.trim()}
+                className="h-11 w-11 rounded-xl shrink-0"
+                title="Fly to any city or landmark worldwide"
+              >
+                {isSearchingGlobal ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4 text-primary" />}
+              </Button>
+            </form>
 
-            {/* City Segmented Switcher */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted">
-              {(['Bengaluru', 'Pune', 'All'] as const).map((city) => (
-                <button
-                  key={city}
-                  type="button"
-                  onClick={() => setSelectedCity(city)}
-                  className={cn(
-                    "py-1.5 rounded-lg text-xs font-semibold transition-all",
-                    selectedCity === city
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {city}
-                </button>
-              ))}
+            {/* City & Global Hub Switcher */}
+            <div className="flex items-center gap-1.5">
+              <div className="flex-1 grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted">
+                {(['Bengaluru', 'Pune', 'All'] as const).map((city) => (
+                  <button
+                    key={city}
+                    type="button"
+                    onClick={() => setSelectedCity(city)}
+                    className={cn(
+                      "py-1.5 rounded-lg text-xs font-semibold transition-all",
+                      selectedCity === city
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {city}
+                  </button>
+                ))}
+              </div>
+              <select
+                aria-label="Jump to global city"
+                value={GLOBAL_CITY_PRESETS.some((c) => c.name === selectedCity) ? selectedCity : ''}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedCity(e.target.value);
+                }}
+                className="h-9 px-2.5 rounded-xl bg-muted border border-border text-xs font-semibold text-foreground cursor-pointer"
+              >
+                <option value="">Global...</option>
+                {GLOBAL_CITY_PRESETS.map((c) => (
+                  <option key={c.id} value={c.name} className="bg-card text-foreground">
+                    {c.name}, {c.country}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Collapsible Filters Panel */}
@@ -541,12 +684,29 @@ export default function FindParkingWithMap() {
             ))}
 
             {filteredLocations.length === 0 && (
-              <div className="text-center py-12 space-y-2">
-                <Search className="w-8 h-8 text-muted-foreground/40 mx-auto" aria-hidden="true" />
-                <p className="text-sm font-semibold text-foreground">No parking hubs match</p>
-                <Button variant="link" size="sm" onClick={() => { setSearchQuery(''); resetAllFilters(); }}>
-                  Clear filters
-                </Button>
+              <div className="text-center py-10 space-y-3">
+                <Globe className="w-8 h-8 text-primary/60 mx-auto" aria-hidden="true" />
+                <p className="text-sm font-semibold text-foreground">
+                  {searchQuery.trim()
+                    ? `Find SmartPark hubs near "${searchQuery.trim()}"`
+                    : 'No parking hubs match'}
+                </p>
+                <div className="flex flex-col items-center gap-2">
+                  {searchQuery.trim() && (
+                    <Button
+                      size="sm"
+                      disabled={isSearchingGlobal}
+                      onClick={() => handleGlobalSearch()}
+                      className="rounded-xl text-xs font-bold gap-1.5"
+                    >
+                      {isSearchingGlobal ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
+                      Search &ldquo;{searchQuery.trim()}&rdquo; Worldwide
+                    </Button>
+                  )}
+                  <Button variant="link" size="sm" onClick={() => { setSearchQuery(''); resetAllFilters(); }}>
+                    Clear filters
+                  </Button>
+                </div>
               </div>
             )}
           </div>
@@ -558,16 +718,22 @@ export default function FindParkingWithMap() {
           <div className="md:hidden absolute top-0 left-0 right-0 z-[1000] p-3 pointer-events-none">
             <div className="space-y-2 pointer-events-auto max-w-lg mx-auto">
               <div className="flex items-center gap-2">
-                <div className="relative flex-1">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (searchQuery.trim()) void handleGlobalSearch();
+                  }}
+                  className="relative flex-1"
+                >
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input
-                    placeholder="Search parking spots..."
-                    aria-label="Search parking spots"
+                    placeholder="Search any city or spot worldwide..."
+                    aria-label="Search parking spots worldwide"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10 h-11 rounded-xl bg-card/95 backdrop-blur-md shadow-lg border-border"
                   />
-                </div>
+                </form>
                 <Button
                   variant={showFiltersPanel ? 'default' : 'secondary'}
                   size="icon"
@@ -595,7 +761,7 @@ export default function FindParkingWithMap() {
 
               {/* Single Clean Quick-Chip Row */}
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
-                {(['Bengaluru', 'Pune', 'All'] as const).map((city) => (
+                {(['Bengaluru', 'Pune', 'London', 'Dubai', 'New York', 'All'] as const).map((city) => (
                   <button
                     key={city}
                     type="button"
