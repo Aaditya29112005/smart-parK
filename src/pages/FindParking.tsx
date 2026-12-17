@@ -16,6 +16,7 @@ import {
   Navigation,
   ExternalLink,
   CheckCircle2,
+  Share2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { MobileLayout } from '@/components/layout/MobileLayout';
@@ -302,6 +303,33 @@ export default function FindParkingWithMap() {
   const selectedLoc = selectedLocationId
     ? MOCK_PARKING_LOCATIONS.find((l) => l.id === selectedLocationId)
     : null;
+
+  const handleShareLocation = async (loc: ParkingLocation) => {
+    const shareUrl = `${window.location.origin}/find-parking?city=${encodeURIComponent(loc.city)}&q=${encodeURIComponent(loc.name)}`;
+    const shareText = `Park at ${loc.name} (${loc.address}) — ₹${loc.pricing.hourly}/hr, ${loc.availability.available} bays open on Smart Park`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${loc.name} | Smart Park`, text: shareText, url: shareUrl });
+        return;
+      } catch {
+        // User cancelled or native share unsupported; fall back to clipboard
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      toast({
+        title: 'Parking link copied',
+        description: 'Share it on WhatsApp or with friends heading here.',
+      });
+    } catch {
+      toast({
+        title: 'Share link ready',
+        description: shareUrl,
+      });
+    }
+  };
 
   return (
     <MobileLayout>
@@ -856,14 +884,24 @@ export default function FindParkingWithMap() {
                       {selectedLoc.distance} km • {selectedLoc.address}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Close location details"
-                    onClick={() => setSelectedLocationId(null)}
-                    className="p-2 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-label="Share parking spot"
+                      onClick={() => handleShareLocation(selectedLoc as ParkingLocation)}
+                      className="p-2 rounded-full hover:bg-muted text-muted-foreground hover:text-primary"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Close location details"
+                      onClick={() => setSelectedLocationId(null)}
+                      className="p-2 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Compact Detail Tabs */}

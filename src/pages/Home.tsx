@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   ExternalLink,
   ArrowUpRight,
+  Share2,
+  Gift,
 } from 'lucide-react';
 import { MobileLayout } from '@/components/layout/MobileLayout';
 import { VehicleCard } from '@/components/parking/VehicleCard';
@@ -147,6 +149,34 @@ export default function HomePage() {
     await logout();
     toast({ title: 'Signed out successfully' });
     navigate('/auth');
+  };
+
+  const handleShareReferral = async () => {
+    const refCode = (user?.name || user?.email?.split('@')[0] || 'DRIVER')
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .slice(0, 8)
+      .toUpperCase();
+    const shareUrl = `${window.location.origin}/?ref=${refCode || 'SMART50'}`;
+    const shareText = `Skip parking stress in Bengaluru & Pune — use Smart Park to see live open bays & QR entry:`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Smart Park — Instant Parking Finder', text: shareText, url: shareUrl });
+        return;
+      } catch {
+        // Fallback to clipboard copy
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      toast({
+        title: 'Invite link copied!',
+        description: `Share code ${refCode || 'SMART50'} with friends on WhatsApp or LinkedIn.`,
+      });
+    } catch {
+      toast({ title: 'Share link', description: shareUrl });
+    }
   };
 
   const handleVehicleSelect = (vehicle: Vehicle) => {
@@ -661,6 +691,34 @@ export default function HomePage() {
                     Gate Scanner
                   </Button>
                 </div>
+              </Card>
+            </section>
+
+            {/* Invite & Share Viral Growth Card */}
+            <section className="gsap-home-section">
+              <Card className="card-border-beam p-4 rounded-2xl bg-card border border-border flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <Gift className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-foreground truncate">
+                      Invite Drivers &amp; Share Smart Park
+                    </p>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      Send live map links to friends or commuters
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleShareReferral}
+                  className="h-9 px-3 rounded-xl text-xs font-bold gap-1.5 shrink-0"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                  Share
+                </Button>
               </Card>
             </section>
 

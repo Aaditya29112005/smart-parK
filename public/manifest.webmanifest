@@ -1,0 +1,17 @@
+{
+  "name": "Smart Park",
+  "short_name": "Smart Park",
+  "description": "Find, reserve, and rent verified parking spaces with real-time bay availability and QR gate entry.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020a18",
+  "theme_color": "#0b2447",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
